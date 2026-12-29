@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 550" role="img" aria-labelledby="heading desc">
+  <title id="heading">Tic Tac Toe</title>
+  <desc id="desc">X and O take turns. X wins with squares 1, 5 and 9. Follow the link to download the game.</desc>
+  <style>
+    text { font: bold 25px "Trebuchet MS", sans-serif; fill: #211e36; text-anchor: middle; }
+    .win { animation: win 6s ease-in-out infinite; }
+    @keyframes win { 0%,60% { opacity: 0 } 65%,94% { opacity: 1 } 100% { opacity: 0 } }
+    .move0 { animation: turn0 6s ease-out infinite; transform-origin: 51px 51px; }
+    @keyframes turn0 { 0%,3% { opacity: 0; transform: scale(.45) } 8% { opacity: 1; transform: scale(1.1) } 11%,94% { opacity: 1; transform: scale(1) } 100% { opacity: 0 } }
+    .move1 { animation: turn1 6s ease-out infinite; transform-origin: 51px 51px; }
+    @keyframes turn1 { 0%,16% { opacity: 0; transform: scale(.45) } 21% { opacity: 1; transform: scale(1.1) } 24%,94% { opacity: 1; transform: scale(1) } 100% { opacity: 0 } }
+    .move2 { animation: turn2 6s ease-out infinite; transform-origin: 51px 51px; }
+    @keyframes turn2 { 0%,29% { opacity: 0; transform: scale(.45) } 34% { opacity: 1; transform: scale(1.1) } 37%,94% { opacity: 1; transform: scale(1) } 100% { opacity: 0 } }
+    .move3 { animation: turn3 6s ease-out infinite; transform-origin: 51px 51px; }
+    @keyframes turn3 { 0%,42% { opacity: 0; transform: scale(.45) } 47% { opacity: 1; transform: scale(1.1) } 50%,94% { opacity: 1; transform: scale(1) } 100% { opacity: 0 } }
+    .move4 { animation: turn4 6s ease-out infinite; transform-origin: 51px 51px; }
+    @keyframes turn4 { 0%,55% { opacity: 0; transform: scale(.45) } 60% { opacity: 1; transform: scale(1.1) } 63%,94% { opacity: 1; transform: scale(1) } 100% { opacity: 0 } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <rect width="22" height="22" fill="#e7e3ff"/>
+      <circle cx="4" cy="4" r="1.5" fill="#cec6f6"/>
+    </pattern>
+    <rect id="tile" width="102" height="102" rx="13" fill="#fffdf6"/>
+    <rect id="highlight" width="102" height="102" rx="13" fill="#ffe478"/>
+    <g id="cross" fill="none" stroke-linecap="round">
+      <path d="m29 29 44 44m0-44L29 73" stroke="#211e36" stroke-width="24"/>
+      <path d="m29 29 44 44m0-44L29 73" stroke="#ff6c79" stroke-width="16"/>
+    </g>
+    <g id="ring" fill="none">
+      <circle cx="51" cy="51" r="25" stroke="#211e36" stroke-width="23"/>
+      <circle cx="51" cy="51" r="25" stroke="#52e2c0" stroke-width="15"/>
+    </g>
+    <path id="star" d="m25 3 6 14 16 2-12 11 3 16-13-8-14 8 4-16L3 19l16-2Z" fill="#ffda57" stroke="#211e36" stroke-width="4" stroke-linejoin="round"/>
+  </defs>
+  <rect width="1120" height="550" rx="28" fill="url(#dots)"/>
+  <use href="#star" transform="translate(67 90) rotate(-14)"/>
+  <use href="#star" transform="translate(1010 373) rotate(12)"/>
+  <svg x="340" y="16" width="440" height="80" viewBox="-6 0 744 132" fill="none" stroke-linecap="round" stroke-linejoin="round">
+
+  <defs>
+    <path id="title-tic" d="M65 38h48M89 39v57m52-62v60m80-54c-31-26-60 22-37 45q15 14 37 0" transform="rotate(-5 138 65)"/>
+    <path id="title-tac" d="M264 31h46m-23 0v59m42-1 22-59 22 59m-37-17h30m80-35c-31-26-60 22-37 45q15 14 37 0" transform="rotate(1 356 60)"/>
+    <path id="title-toe" d="M492 36h46m-23 1v59m88-31c0 41-48 41-48 0s48-41 48 0Zm59-31h-25v60h25m-24-31h19" transform="rotate(5 574 65)"/>
+    <g id="title-words"><use href="#title-tic"/><use href="#title-tac"/><use href="#title-toe"/></g>
+    <path id="title-rays" d="m14 36 20 15m-26 17 23 5m-10 25 13-6"/>
+  </defs>
+  <g stroke="#211e36">
+    <use href="#title-rays" stroke-width="8"/><use href="#title-rays" stroke-width="8" transform="translate(735 0) scale(-1 1)"/>
+    <use href="#title-words" stroke-width="41" x="2" y="7"/>
+    <use href="#title-words" stroke-width="40"/>
+  </g>
+  <g stroke-width="28">
+    <use href="#title-tic" stroke="#ff6c79"/>
+    <use href="#title-tac" stroke="#ffda57"/>
+    <use href="#title-toe" stroke="#52e2c0"/>
+  </g>
+  <path d="m57 38 15-1m64-8v9m48 20q1-9 10-13m65-23h14m74 4-5 13m65 12q2-8 10-12m79-17 14 1m54 21q4-9 13-9m65 5 11 1" stroke="#fff" opacity=".65" stroke-width="5"/>
+</svg>
+
+  <svg x="68" y="116" width="265" height="243" viewBox="0 0 260 238">
+
+  <defs>
+    <path id="x-cross" d="M127 65l27-27q13-13 27-1l10 10q13 13 0 27l-27 27 27 27q13 13 0 27l-10 10q-13 13-27 0l-27-27-27 27q-13 13-27 0l-10-10q-13-13 0-27l27-27-27-27q-13-13 0-27l10-10q13-13 27 0Z"/>
+    <g id="x-shoe">
+      <path fill="#fffdf4" d="M77 189q-17-2-26 9-6 8-3 15 2 5 14 5h43q8 0 8-7l-3-20q-2-6-11-4l-13 6Z"/>
+      <path fill="none" stroke-width="3.5" d="M48 209h64m-39-18 4 6m4-6 4 5"/>
+    </g>
+    <g id="x-eye">
+      <ellipse fill="#fffdf4" cx="118" cy="92" rx="11" ry="17" stroke-width="3.6"/>
+      <ellipse fill="#211e36" stroke="none" cx="121" cy="94" rx="6.8" ry="11"/>
+      <circle cx="123" cy="90" r="2.6" fill="white" stroke="none"/>
+    </g>
+  </defs>
+  <ellipse cx="129" cy="218" rx="99" ry="10" fill="#b0a0e4" opacity=".5"/>
+  <g stroke="#211e36" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="#fffdf4">
+    <path fill="none" stroke-width="11" d="M95 149q-14 22 1 48m55-47q23 15 11 48M94 99q-66-5-57 43m119-29q55 21 65-25"/>
+    <use href="#x-shoe"/>
+    <use href="#x-shoe" transform="translate(258 0) scale(-1 1)"/>
+    <path d="M25 134q-18 12-6 26 4 6 12 4 7 7 13 0 9 1 10-7 9-4 4-13l-11-11Z"/>
+    <path d="M29 155l2 9m10-10 3 10m10-7q-8-3-5-10" stroke-width="3" fill="none"/>
+    <rect x="19" y="128" width="33" height="12" rx="6" transform="rotate(-9 35 134)"/>
+    <g transform="rotate(-8 127 101)">
+      <use href="#x-cross" y="6" fill="#d93857"/>
+      <use href="#x-cross" fill="#ff6c79"/>
+      <path d="M66 59q0-4 12-14 8-7 16 0m63 2 6-6M67 140l13-13" stroke="#ffb7ae" stroke-width="6" fill="none"/>
+      <use href="#x-eye"/>
+      <use href="#x-eye" x="23"/>
+      <path d="M118 114q15 5 32-3-1 19-14 20-12 0-18-17Z" fill="#211e36" stroke-width="3"/>
+      <path d="M126 123q7-5 18-2-3 7-9 7-5 0-9-5Z" fill="#ff989b" stroke="none"/>
+      <path d="M101 108l-3 4m10-3-3 4m52-10-2 4m8-6-2 4" stroke-width="3"/>
+    </g>
+    <g transform="rotate(15 221 83)">
+      <path d="M204 85q-9-10 2-19l-4-24q-1-8 6-9 6-1 8 8l5 18 6-25q3-9 10-6 6 2 3 12l-6 24q13 2 9 16-3 18-22 21-13-2-17-16Z"/>
+      <path d="M205 69q5-8 12-4l9 5q6 4 1 9-3 3-10 0 8 5 2 12m15-27q-7-1-9 4m4 12q5 7 10-1" fill="none" stroke-width="3.6"/>
+      <rect x="204" y="95" width="32" height="12" rx="6"/>
+    </g>
+    <path d="M33 48l10 10m-24 6 15 5m206-52 7-7m-26 4-1-8" fill="none" stroke-width="4.5"/>
+  </g>
+</svg>
+
+  <svg x="787" y="116" width="265" height="243" viewBox="0 0 260 238">
+
+  <defs>
+    <g id="o-shoe">
+      <path fill="#fffdf4" d="M77 189q-17-2-26 9-6 8-3 15 2 5 14 5h43q8 0 8-7l-3-20q-2-6-11-4l-13 6Z"/>
+      <path fill="none" stroke-width="3.5" d="M48 209h64m-39-18 4 6m4-6 4 5"/>
+    </g>
+    <g id="o-glove">
+      <path d="M24 141q-15 12-7 26 4 7 12 6 8 7 14 0 8 1 11-6 8-5 2-13l-10-14Z"/>
+      <path d="m28 164 1 9m10-9 4 9m11-6q-9-3-6-11" fill="none" stroke-width="3"/>
+      <rect x="17" y="136" width="33" height="12" rx="6" transform="rotate(-9 33 142)"/>
+    </g>
+    <g id="o-eye">
+      <ellipse fill="#fffdf4" cx="112" cy="87" rx="12" ry="18" stroke-width="3.6"/>
+      <ellipse fill="#211e36" stroke="none" cx="108" cy="89" rx="7" ry="11.5"/>
+      <circle cx="106" cy="85" r="2.7" fill="#fff" stroke="none"/>
+    </g>
+  </defs>
+  <ellipse cx="129" cy="218" rx="99" ry="10" fill="#b0a0e4" opacity=".5"/>
+  <g stroke="#211e36" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="#fffdf4">
+    <path d="M104 142q-21 24-11 53m59-51q19 29 11 53m-91-85q-41-6-40 35m163-32q37 0 34 36" fill="none" stroke-width="11"/>
+    <use href="#o-shoe"/>
+    <use href="#o-shoe" transform="translate(258 0) scale(-1 1)"/>
+    <use href="#o-glove" transform="rotate(-12 32 145)"/>
+    <use href="#o-glove" transform="translate(261 0) scale(-1 1) rotate(-9 32 145)"/>
+    <g transform="rotate(7 130 104)">
+      <path fill="#ffd456" d="M47 102C37-24 224-24 214 102h-13C201-5 58-5 60 102Z"/>
+      <circle cx="130" cy="108" r="72" fill="#12ad9f"/>
+      <circle cx="130" cy="102" r="72" fill="#52e2c0"/>
+      <path d="M84 61q11-13 33-19m10-1h4" stroke="#b0ffe3" stroke-width="7" fill="none"/>
+      <path fill="#211e36" d="M99 113q4-5 26-5t28 5q4 5 0 15-6 16-28 16-23 0-28-19-2-8 2-12Z"/>
+      <path d="M101 114q20-7 49-1l-2 7q-22 4-45 0Z" stroke="none"/>
+      <path d="M107 135q15-14 34 1-16 11-34-1Z" fill="#ff7583" stroke="none"/>
+      <use href="#o-eye"/>
+      <use href="#o-eye" x="26"/>
+      <path d="M87 101l-3 5m10-4-3 5m68-5-3 5m10-4-3 5" stroke-width="3.5"/>
+      <path d="M51 79q-17 1-17 19t17 20m158-39q17 1 17 19t-17 20" fill="#9675ea"/>
+      <rect x="44" y="69" width="24" height="58" rx="11" fill="#ffd456"/>
+      <rect x="192" y="69" width="24" height="58" rx="11" fill="#ffd456"/>
+      <path d="M52 81v18m148-18v18" stroke="#fff2ae" stroke-width="5"/>
+    </g>
+    <path d="m215 41 11-11m-4 23 16-4" fill="none" stroke-width="4.5"/>
+  </g>
+</svg>
+
+  <rect x="393" y="121" width="334" height="340" rx="20" fill="#bfb3ef"/>
+  <rect x="393" y="114" width="334" height="340" rx="20" fill="#211e36"/>
+  <use href="#tile" x="400" y="121"/>
+  <use href="#tile" x="509" y="121"/>
+  <use href="#tile" x="618" y="121"/>
+  <use href="#tile" x="400" y="230"/>
+  <use href="#tile" x="509" y="230"/>
+  <use href="#tile" x="618" y="230"/>
+  <use href="#tile" x="400" y="339"/>
+  <use href="#tile" x="509" y="339"/>
+  <use href="#tile" x="618" y="339"/>
+  <g class="win">
+    <use href="#highlight" x="400" y="121"/>
+    <use href="#highlight" x="509" y="230"/>
+    <use href="#highlight" x="618" y="339"/>
+  </g>
+  <g transform="translate(400 121)"><use class="move0" href="#cross"/></g>
+  <g transform="translate(509 121)"><use class="move1" href="#ring"/></g>
+  <g transform="translate(509 230)"><use class="move2" href="#cross"/></g>
+  <g transform="translate(400 230)"><use class="move3" href="#ring"/></g>
+  <g transform="translate(618 339)"><use class="move4" href="#cross"/></g>
+  <g stroke="#211e36" stroke-width="4">
+    <rect x="117" y="367" width="165" height="52" rx="15" fill="#211e36"/>
+    <rect x="117" y="363" width="165" height="52" rx="15" fill="#ff7581"/>
+    <rect x="838" y="367" width="165" height="52" rx="15" fill="#211e36"/>
+    <rect x="838" y="363" width="165" height="52" rx="15" fill="#52e2c0"/>
+    <rect x="418" y="476" width="284" height="57" rx="26" fill="#211e36"/>
+    <rect x="418" y="472" width="284" height="57" rx="26" fill="#ffda57"/>
+  </g>
+  <text x="200" y="398">You</text>
+  <text x="921" y="398">CPU</text>
+  <path d="M453 489h8v12h7l-11 11-11-11h7Z" fill="#211e36" stroke="#211e36" stroke-linejoin="round" stroke-width="4"/>
+  <text x="577" y="509">Download ZIP</text>
+</svg>
