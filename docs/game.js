@@ -1,0 +1,250 @@
+(() => {
+  'use strict';
+
+  const byId = id => document.getElementById(id);
+  const board = byId('board');
+  const level = byId('level');
+  const sound = byId('sound');
+  const confirmation = byId('confirm');
+  const cells = Array.from({ length: 9 }, (_, index) => {
+    const button = document.createElement('button');
+    button.className = 'cell';
+    button.dataset.key = index + 1;
+    button.innerHTML = '<svg aria-hidden="true"><use/></svg>';
+    button.addEventListener('click', () => play(index));
+    board.append(button);
+    return button;
+  });
+
+  // The move list is the only source of board state. X plays on even indexes.
+  let moves = [];
+  let mode = 'cpu';
+  let difficulty = level.value;
+  let hint = null;
+  let pendingCPU;
+  let audio;
+  const scores = new Map();
+  const markAt = index => index % 2 ? 'O' : 'X';
+  const scoreKey = () => mode === 'cpu' ? difficulty : 'local';
+  const position = () => {
+    const squares = Array(9).fill('');
+    moves.forEach((cell, index) => { squares[cell] = markAt(index); });
+    return squares;
+  };
+
+  function getScore() {
+    const key = scoreKey();
+    if (!scores.has(key)) {
+      let saved;
+      try {
+        saved = JSON.parse(localStorage.getItem('dhebe-tictactoe:' + key));
+      } catch { /* Use in-memory scores when storage is unavailable. */ }
+      const valid = ['X', 'O', 'draw'].every(k => Number.isSafeInteger(saved?.[k]) && saved[k] >= 0);
+      scores.set(key, valid ? saved : { X: 0, O: 0, draw: 0 });
+    }
+    return scores.get(key);
+  }
+
+  function saveScore() {
+    const score = getScore();
+    try {
+      localStorage.setItem('dhebe-tictactoe:' + scoreKey(), JSON.stringify(score));
+    } catch { /* The in-memory score is still current. */ }
+  }
+
+  function effect(frequency) {
+    if (sound.getAttribute('aria-pressed') !== 'true' || !audio) return;
+    const tone = audio.createOscillator();
+    const gain = audio.createGain();
+    const now = audio.currentTime;
+    tone.frequency.setValueAtTime(frequency, now);
+    tone.frequency.exponentialRampToValueAtTime(frequency * .55, now + .1);
+    gain.gain.setValueAtTime(.075, now);
+    gain.gain.exponentialRampToValueAtTime(.001, now + .14);
+    tone.connect(gain).connect(audio.destination);
+    tone.start();
+    tone.stop(now + .15);
+  }
+
+  sound.addEventListener('click', () => {
+    const enabled = sound.getAttribute('aria-pressed') !== 'true';
+    try {
+      audio ??= new AudioContext();
+      if (enabled) audio.resume();
+    } catch {
+      byId('announcement').textContent = 'Sound is unavailable in this browser.';
+      sound.disabled = true;
+      return;
+    }
+    sound.setAttribute('aria-pressed', enabled);
+    sound.querySelector('use').setAttribute('href', enabled ? '#sound-on' : '#sound-off');
+    sound.title = enabled ? 'Turn sound off' : 'Turn sound on';
+    effect(650);
+  });
+
+  function render() {
+    const squares = position();
+    const end = TicTacToe.result(squares);
+    const turn = markAt(moves.length);
+    const single = mode === 'cpu';
+    const waiting = single && turn === 'O' && !end;
+    const score = getScore();
+
+    byId('cpu').setAttribute('aria-pressed', single);
+    byId('local').setAttribute('aria-pressed', !single);
+    byId('difficulty').hidden = !single;
+    level.value = difficulty;
+    byId('x-name').textContent = single ? 'You' : 'Player 1';
+    byId('o-name').textContent = single ? 'CPU' : 'Player 2';
+    byId('x-score').textContent = score.X;
+    byId('o-score').textContent = score.O;
+    byId('draws').textContent = score.draw;
+    byId('undo').disabled = !moves.length || !!end;
+    byId('hint').disabled = !!(waiting || end);
+    byId('round').querySelector('span').textContent = end ? 'Play again' : 'New round';
+    byId('stage').dataset.active = end ? end.winner || 'draw' : turn;
+    const status = byId('status');
+    if (end) {
+      const outcome = single ? { X: 'You win!', O: 'CPU wins!' } : { X: 'X wins!', O: 'O wins!' };
+      status.textContent = end.winner ? outcome[end.winner] : 'Draw!';
+    } else {
+      status.textContent = single ? (waiting ? 'Thinking…' : 'Your turn') : turn + '’s turn';
+    }
+
+    cells.forEach((cell, i) => {
+      const mark = squares[i];
+      cell.setAttribute('aria-disabled', !!(mark || waiting || end));
+      cell.setAttribute('aria-label', 'Square ' + (i + 1) + ', ' + (mark || 'empty') + (hint === i ? ', suggested' : ''));
+      cell.classList.toggle('occupied', !!mark);
+      cell.classList.toggle('won', !!end?.line.includes(i));
+      cell.classList.toggle('suggested', hint === i);
+      cell.querySelector('use').setAttribute('href', (mark || turn) === 'X' ? '#x-mark' : '#o-mark');
+    });
+  }
+
+  function place(index) {
+    hint = null;
+    const mark = markAt(moves.length);
+    moves.push(index);
+    const end = TicTacToe.result(position());
+    if (end) {
+      getScore()[end.winner || 'draw']++;
+      saveScore();
+    }
+    effect(end ? 840 : mark === 'X' ? 545 : 375);
+    byId('announcement').textContent = mark + ' played square ' + (index + 1) + '.';
+    render();
+    if (!end && mode === 'cpu' && mark === 'X') scheduleCPU();
+  }
+
+  // Pause a pending CPU turn while either dialog covers the board.
+  function scheduleCPU() {
+    clearTimeout(pendingCPU);
+    pendingCPU = setTimeout(() => {
+      if (document.querySelector('dialog[open]')) return;
+      place(TicTacToe.chooseMove(position(), 'O', difficulty));
+    }, 480);
+  }
+
+  function resumeRound() {
+    if (mode === 'cpu' && moves.length % 2 && !TicTacToe.result(position())) scheduleCPU();
+  }
+
+  function play(index) {
+    if (cells[index].getAttribute('aria-disabled') === 'false') place(index);
+  }
+
+  function newRound() {
+    clearTimeout(pendingCPU);
+    moves = [];
+    hint = null;
+    byId('announcement').textContent = 'New round. X starts.';
+    render();
+  }
+
+  byId('undo').addEventListener('click', () => {
+    clearTimeout(pendingCPU);
+    // If O already replied, restore the board from before the pair of moves.
+    const count = mode === 'cpu' && moves.length % 2 === 0 ? 2 : 1;
+    moves.splice(-count);
+    hint = null;
+    byId('announcement').textContent = 'Move undone.';
+    render();
+  });
+
+  byId('hint').addEventListener('click', () => {
+    hint = TicTacToe.chooseMove(position(), markAt(moves.length), 'hard');
+    render();
+    byId('announcement').textContent = 'Try square ' + (hint + 1) + '.';
+  });
+
+  function confirmAction(title, detail, button, action) {
+    byId('confirm-title').textContent = title;
+    byId('confirm-text').textContent = detail;
+    byId('approve').textContent = button;
+    confirmation.returnValue = 'cancel';
+    confirmation.onclose = () => {
+      if (confirmation.returnValue === 'ok') action();
+      else resumeRound();
+    };
+    confirmation.showModal();
+  }
+
+  function start(nextMode, nextDifficulty) {
+    const change = () => {
+      mode = nextMode;
+      difficulty = nextDifficulty;
+      newRound();
+    };
+    if (moves.length && !TicTacToe.result(position())) {
+      confirmAction('Start a new round?', 'This will clear the current board. Your scores will stay saved.', 'Start round', change);
+    } else {
+      change();
+    }
+  }
+
+  byId('cpu').addEventListener('click', () => { if (mode !== 'cpu') start('cpu', difficulty); });
+  byId('local').addEventListener('click', () => { if (mode !== 'local') start('local', difficulty); });
+  level.addEventListener('change', () => {
+    const selected = level.value;
+    level.value = difficulty;
+    start(mode, selected);
+  });
+  byId('round').addEventListener('click', () => start(mode, difficulty));
+  byId('reset').addEventListener('click', () => {
+    const name = mode === 'local' ? 'two-player mode' : 'the ' + difficulty + ' CPU';
+    confirmAction('Reset scores?', 'Clear this board and all wins and draws for ' + name + '?', 'Reset', () => {
+      scores.set(scoreKey(), { X: 0, O: 0, draw: 0 });
+      saveScore();
+      newRound();
+    });
+  });
+  byId('help').addEventListener('click', () => byId('instructions').showModal());
+
+  byId('instructions').addEventListener('close', resumeRound);
+
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat ||
+        event.target === level || document.querySelector('dialog[open]')) return;
+    if (/^[1-9]$/.test(event.key)) {
+      const i = Number(event.key) - 1;
+      cells[i].focus();
+      play(i);
+      return;
+    }
+    const i = cells.indexOf(event.target);
+    if (i < 0) return;
+    const movesByKey = {
+      ArrowLeft: i % 3 ? i - 1 : i,
+      ArrowRight: i % 3 === 2 ? i : i + 1,
+      ArrowUp: i > 2 ? i - 3 : i,
+      ArrowDown: i < 6 ? i + 3 : i,
+    };
+    if (Object.hasOwn(movesByKey, event.key)) {
+      event.preventDefault();
+      cells[movesByKey[event.key]].focus();
+    }
+  });
+
+  render();
+})();

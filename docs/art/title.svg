@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 744 132" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>Tic Tac Toe</title>
+  <defs>
+    <path id="tic" d="M65 38h48M89 39v57m52-62v60m80-54c-31-26-60 22-37 45q15 14 37 0" transform="rotate(-5 138 65)"/>
+    <path id="tac" d="M264 31h46m-23 0v59m42-1 22-59 22 59m-37-17h30m80-35c-31-26-60 22-37 45q15 14 37 0" transform="rotate(1 356 60)"/>
+    <path id="toe" d="M492 36h46m-23 1v59m88-31c0 41-48 41-48 0s48-41 48 0Zm59-31h-25v60h25m-24-31h19" transform="rotate(5 574 65)"/>
+    <g id="words"><use href="#tic"/><use href="#tac"/><use href="#toe"/></g>
+    <path id="rays" d="m14 36 20 15m-26 17 23 5m-10 25 13-6"/>
+  </defs>
+  <g stroke="#211e36">
+    <use href="#rays" stroke-width="8"/><use href="#rays" stroke-width="8" transform="translate(735 0) scale(-1 1)"/>
+    <use href="#words" stroke-width="41" x="2" y="7"/>
+    <use href="#words" stroke-width="40"/>
+  </g>
+  <g stroke-width="28">
+    <use href="#tic" stroke="#ff6c79"/>
+    <use href="#tac" stroke="#ffda57"/>
+    <use href="#toe" stroke="#52e2c0"/>
+  </g>
+  <path d="m57 38 15-1m64-8v9m48 20q1-9 10-13m65-23h14m74 4-5 13m65 12q2-8 10-12m79-17 14 1m54 21q4-9 13-9m65 5 11 1" stroke="#fff" opacity=".65" stroke-width="5"/>
+</svg>

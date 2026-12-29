@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 238">
+  <title>Coral X flashing a peace sign</title>
+  <defs>
+    <path id="cross" d="M127 65l27-27q13-13 27-1l10 10q13 13 0 27l-27 27 27 27q13 13 0 27l-10 10q-13 13-27 0l-27-27-27 27q-13 13-27 0l-10-10q-13-13 0-27l27-27-27-27q-13-13 0-27l10-10q13-13 27 0Z"/>
+    <g id="shoe">
+      <path fill="#fffdf4" d="M77 189q-17-2-26 9-6 8-3 15 2 5 14 5h43q8 0 8-7l-3-20q-2-6-11-4l-13 6Z"/>
+      <path fill="none" stroke-width="3.5" d="M48 209h64m-39-18 4 6m4-6 4 5"/>
+    </g>
+    <g id="eye">
+      <ellipse fill="#fffdf4" cx="118" cy="92" rx="11" ry="17" stroke-width="3.6"/>
+      <ellipse fill="#211e36" stroke="none" cx="121" cy="94" rx="6.8" ry="11"/>
+      <circle cx="123" cy="90" r="2.6" fill="white" stroke="none"/>
+    </g>
+  </defs>
+  <ellipse cx="129" cy="218" rx="99" ry="10" fill="#b0a0e4" opacity=".5"/>
+  <g stroke="#211e36" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="#fffdf4">
+    <path fill="none" stroke-width="11" d="M95 149q-14 22 1 48m55-47q23 15 11 48M94 99q-66-5-57 43m119-29q55 21 65-25"/>
+    <use href="#shoe"/>
+    <use href="#shoe" transform="translate(258 0) scale(-1 1)"/>
+    <path d="M25 134q-18 12-6 26 4 6 12 4 7 7 13 0 9 1 10-7 9-4 4-13l-11-11Z"/>
+    <path d="M29 155l2 9m10-10 3 10m10-7q-8-3-5-10" stroke-width="3" fill="none"/>
+    <rect x="19" y="128" width="33" height="12" rx="6" transform="rotate(-9 35 134)"/>
+    <g transform="rotate(-8 127 101)">
+      <use href="#cross" y="6" fill="#d93857"/>
+      <use href="#cross" fill="#ff6c79"/>
+      <path d="M66 59q0-4 12-14 8-7 16 0m63 2 6-6M67 140l13-13" stroke="#ffb7ae" stroke-width="6" fill="none"/>
+      <use href="#eye"/>
+      <use href="#eye" x="23"/>
+      <path d="M118 114q15 5 32-3-1 19-14 20-12 0-18-17Z" fill="#211e36" stroke-width="3"/>
+      <path d="M126 123q7-5 18-2-3 7-9 7-5 0-9-5Z" fill="#ff989b" stroke="none"/>
+      <path d="M101 108l-3 4m10-3-3 4m52-10-2 4m8-6-2 4" stroke-width="3"/>
+    </g>
+    <g transform="rotate(15 221 83)">
+      <path d="M204 85q-9-10 2-19l-4-24q-1-8 6-9 6-1 8 8l5 18 6-25q3-9 10-6 6 2 3 12l-6 24q13 2 9 16-3 18-22 21-13-2-17-16Z"/>
+      <path d="M205 69q5-8 12-4l9 5q6 4 1 9-3 3-10 0 8 5 2 12m15-27q-7-1-9 4m4 12q5 7 10-1" fill="none" stroke-width="3.6"/>
+      <rect x="204" y="95" width="32" height="12" rx="6"/>
+    </g>
+    <path d="M33 48l10 10m-24 6 15 5m206-52 7-7m-26 4-1-8" fill="none" stroke-width="4.5"/>
+  </g>
+</svg>

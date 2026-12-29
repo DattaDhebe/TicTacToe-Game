@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 238">
+  <title>Mint O with big headphones and a grin</title>
+  <defs>
+    <g id="shoe">
+      <path fill="#fffdf4" d="M77 189q-17-2-26 9-6 8-3 15 2 5 14 5h43q8 0 8-7l-3-20q-2-6-11-4l-13 6Z"/>
+      <path fill="none" stroke-width="3.5" d="M48 209h64m-39-18 4 6m4-6 4 5"/>
+    </g>
+    <g id="glove">
+      <path d="M24 141q-15 12-7 26 4 7 12 6 8 7 14 0 8 1 11-6 8-5 2-13l-10-14Z"/>
+      <path d="m28 164 1 9m10-9 4 9m11-6q-9-3-6-11" fill="none" stroke-width="3"/>
+      <rect x="17" y="136" width="33" height="12" rx="6" transform="rotate(-9 33 142)"/>
+    </g>
+    <g id="eye">
+      <ellipse fill="#fffdf4" cx="112" cy="87" rx="12" ry="18" stroke-width="3.6"/>
+      <ellipse fill="#211e36" stroke="none" cx="108" cy="89" rx="7" ry="11.5"/>
+      <circle cx="106" cy="85" r="2.7" fill="#fff" stroke="none"/>
+    </g>
+  </defs>
+  <ellipse cx="129" cy="218" rx="99" ry="10" fill="#b0a0e4" opacity=".5"/>
+  <g stroke="#211e36" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="#fffdf4">
+    <path d="M104 142q-21 24-11 53m59-51q19 29 11 53m-91-85q-41-6-40 35m163-32q37 0 34 36" fill="none" stroke-width="11"/>
+    <use href="#shoe"/>
+    <use href="#shoe" transform="translate(258 0) scale(-1 1)"/>
+    <use href="#glove" transform="rotate(-12 32 145)"/>
+    <use href="#glove" transform="translate(261 0) scale(-1 1) rotate(-9 32 145)"/>
+    <g transform="rotate(7 130 104)">
+      <path fill="#ffd456" d="M47 102C37-24 224-24 214 102h-13C201-5 58-5 60 102Z"/>
+      <circle cx="130" cy="108" r="72" fill="#12ad9f"/>
+      <circle cx="130" cy="102" r="72" fill="#52e2c0"/>
+      <path d="M84 61q11-13 33-19m10-1h4" stroke="#b0ffe3" stroke-width="7" fill="none"/>
+      <path fill="#211e36" d="M99 113q4-5 26-5t28 5q4 5 0 15-6 16-28 16-23 0-28-19-2-8 2-12Z"/>
+      <path d="M101 114q20-7 49-1l-2 7q-22 4-45 0Z" stroke="none"/>
+      <path d="M107 135q15-14 34 1-16 11-34-1Z" fill="#ff7583" stroke="none"/>
+      <use href="#eye"/>
+      <use href="#eye" x="26"/>
+      <path d="M87 101l-3 5m10-4-3 5m68-5-3 5m10-4-3 5" stroke-width="3.5"/>
+      <path d="M51 79q-17 1-17 19t17 20m158-39q17 1 17 19t-17 20" fill="#9675ea"/>
+      <rect x="44" y="69" width="24" height="58" rx="11" fill="#ffd456"/>
+      <rect x="192" y="69" width="24" height="58" rx="11" fill="#ffd456"/>
+      <path d="M52 81v18m148-18v18" stroke="#fff2ae" stroke-width="5"/>
+    </g>
+    <path d="m215 41 11-11m-4 23 16-4" fill="none" stroke-width="4.5"/>
+  </g>
+</svg>
