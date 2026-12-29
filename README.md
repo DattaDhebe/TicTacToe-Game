@@ -4,9 +4,9 @@
 
 Play against the computer or share a screen with a friend. Run the HTML game in a modern browser or play the Bash version in a terminal. Both work offline after download.
 
-[![Tic Tac Toe game preview. Coral X beats mint O on the diagonal from square 1 to 9. Click to download the game.](assets/gameplay.svg)](https://github.com/DattaDhebe/TicTacToe-Game/archive/refs/heads/master.zip)
+[![Tic Tac Toe game preview. Coral X beats mint O on the diagonal from square 1 to 9. Click to play.](assets/gameplay.svg)](https://dattadhebe.github.io/TicTacToe-Game/)
 
-**[Download the game (ZIP)](https://github.com/DattaDhebe/TicTacToe-Game/archive/refs/heads/master.zip)** · [Browser controls](#browser-controls) · [Terminal game](#play-in-a-terminal)
+**[Play in your browser](https://dattadhebe.github.io/TicTacToe-Game/)** · [Download ZIP](https://github.com/DattaDhebe/TicTacToe-Game/archive/refs/heads/master.zip) · [Terminal game](#play-in-a-terminal)
 
 ## How to play
 
@@ -16,7 +16,7 @@ X opens. Take turns picking an empty square. Complete a row, column or diagonal 
 
 ### Browser controls
 
-Extract the ZIP and open [docs/index.html](docs/index.html) from the extracted folder. Keep its scripts, stylesheet, artwork and fonts together. No installation or build step is required.
+For offline play, extract the ZIP and open [docs/index.html](docs/index.html) from the extracted folder. Keep its scripts, stylesheet, artwork and fonts together. No installation or build step is required.
 
 | Action | Control |
 | --- | --- |
@@ -76,9 +76,25 @@ python3 tests/browser.py
 
 The [test workflow](.github/workflows/test.yml) runs on pushes and pull requests. The strategy tests check every row, column and diagonal, distinguish last-move wins from draws, and explore every legal opponent reply against Hard playing either mark. The browser checks exercise five viewport sizes and play through wins, draws, hints, undo and resets in a temporary profile.
 
+### GitHub Pages
+
+The [published game](https://dattadhebe.github.io/TicTacToe-Game/) serves a copy of `docs/` at the root of the [gh-pages branch](https://github.com/DattaDhebe/TicTacToe-Game/tree/gh-pages). The test workflow checks changes on `master`. To publish a new tested version from a local clone, first review the changes to the site and then update the publishing branch.
+
+```bash
+git fetch origin master gh-pages
+git diff --stat origin/gh-pages^{tree} origin/master:docs
+```
+
+If the site files look right, publish that exact folder with a fast-forward commit.
+
+```bash
+site=$(git commit-tree origin/master:docs -p origin/gh-pages -m "Publish game from $(git rev-parse --short origin/master)")
+git push origin "$site:refs/heads/gh-pages"
+```
+
 ### Publish a fork
 
-In **Settings → Pages**, select **Deploy from a branch**, choose the branch containing the game and select **/docs**. Save and use the address GitHub displays. Link the preview to that address and update the download link and test badge for your fork.
+In **Settings → Pages**, select **Deploy from a branch**, choose the branch containing the game and select **/docs**. Save and use the address GitHub displays. Update the play links, download URL and test badge in your fork’s README.
 
 Found a bug? [Open an issue](https://github.com/DattaDhebe/TicTacToe-Game/issues/new) with the game mode, move sequence, expected result and browser or Bash version.
 

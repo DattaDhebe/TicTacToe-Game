@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 550" role="img" aria-labelledby="heading desc">
   <title id="heading">Tic Tac Toe</title>
-  <desc id="desc">X and O take turns. X wins with squares 1, 5 and 9. Follow the link to download the game.</desc>
+  <desc id="desc">X and O take turns. X wins with squares 1, 5 and 9. Follow the link to play.</desc>
   <style>
     text { font: bold 25px "Trebuchet MS", sans-serif; fill: #211e36; text-anchor: middle; }
     .win { animation: win 6s ease-in-out infinite; }
@@ -176,6 +176,6 @@
   </g>
   <text x="200" y="398">You</text>
   <text x="921" y="398">CPU</text>
-  <path d="M453 489h8v12h7l-11 11-11-11h7Z" fill="#211e36" stroke="#211e36" stroke-linejoin="round" stroke-width="4"/>
-  <text x="577" y="509">Download ZIP</text>
+  <path d="m453 490 17 11-17 11Z" fill="#211e36" stroke="#211e36" stroke-linejoin="round" stroke-width="4"/>
+  <text x="577" y="509">Play in browser</text>
 </svg>
