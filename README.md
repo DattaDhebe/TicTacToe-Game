@@ -8,21 +8,25 @@ A terminal game exercise using Bash arrays, board state, player symbols and row/
 
 The implementation is contained in [TicTacToe.sh](TicTacToe.sh). It demonstrates a three-by-three board, display functions, cell updates and checks for occupied positions.
 
-## Getting started
+## Check the script before playing
 
-Use Bash 4+ because the script uses associative arrays.
+This is a historical practice project. The current script prints the board and exits before the coin toss. It needs Bash 4 or later for associative arrays.
+
+From the repository root, check the syntax without starting the game.
+
+```bash
+bash -n TicTacToe.sh
+```
+
+On Bash 5.2, the check exits with status 2 and reports an unexpected `then` on line 302. The preceding line in [`checkWinOrLoss`](TicTacToe.sh#L301-L305) starts with `f` instead of `if`.
+
+Once the syntax check passes, you can try the game interactively on Linux or WSL.
 
 ```bash
 bash TicTacToe.sh
 ```
 
-Use Linux, WSL or another Bash 4+ environment. Stop the script with Ctrl+C if needed.
-
-## Project status
-
-Historical game-programming practice. Review the control flow before assuming a complete or bug-free game.
-
-Setup commands are documented from the repository structure; execution has not been revalidated as part of this presentation update.
+A successful syntax check only confirms that Bash can parse the script. The turn loop and win checks still need testing. Press Ctrl+C to stop the script.
 
 ---
 
