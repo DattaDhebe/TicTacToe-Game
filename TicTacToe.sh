@@ -1,353 +1,125 @@
+#!/usr/bin/env bash
+# Empty squares show their own numbers. Index zero stays unused.
+board=()
 
-#/bin/bash -x
-
-ROWS=3;
-COLUMNS=3;
-placeHolder="-";
-playerSymbol="X";
-compSymbol="O";
-rowPosition=0;
-columnPostion=0;
-
-declare -A gameBoard
-
-function initBoard() {
-	for (( row=0; row<ROWS; row++ ))
-	do
-		for (( column=0; column<COLUMNS; column++ ))
-		do
-			if [[ $row -eq $fill_row && $column -eq $fill_column ]]
-			then
-				gameBoard[$row, $column]=$fill_symbol;
-			else
-				gameBoard[$row, $column]=$placeHolder;
-			fi
-		done
-	done
+show_board() {
+    local start
+    printf '\n'
+    for start in 1 4 7; do
+        printf '  %s | %s | %s\n' "${board[start]}" "${board[start+1]}" "${board[start+2]}"
+        if (( start < 7 )); then
+            printf ' ---+---+---\n'
+        fi
+    done
+    printf '\n'
 }
 
-function printBoard() {
-	printf "\n~ Tic Tac Toe ~"
-	printf "\n-------------\n"
-	for (( row=0; row<ROWS; row++ ))
-	do
-		for ((column=0; column<COLUMNS; column++ ))
-		do
-			printf "| ${gameBoard[$row, $column]} "
-		done
-		printf "|\n-------------\n"
-	done
+has_line() {
+    local line a b c
+    for line in '1 2 3' '4 5 6' '7 8 9' '1 4 7' '2 5 8' '3 6 9' '1 5 9' '3 5 7'; do
+        read -r a b c <<< "$line"
+        if [[ ${board[a]} == "$1" && ${board[b]} == "$1" && ${board[c]} == "$1" ]]; then
+            return 0
+        fi
+    done
+    return 1
 }
 
-initBoard
-printBoard
+cpu_move() {
+    local cpu=$1 opponent=$2 mark cell
+    local options=()
+    for cell in {1..9}; do
+        if [[ ${board[cell]} == "$cell" ]]; then
+            options+=("$cell")
+        fi
+    done
+    (( ${#options[@]} )) || return 1
 
-echo "your Symbol is : $playerSymbol"
-echo "computer symbol is : $compSymbol"
-
-function filingBoard() {
-	fill_row=$1
-	fill_column=$2
-	fill_symbol=$3
-
-	gameBoard[$fill_row, $fill_column]=$fill_symbol;
+    # Try a winning move first, then block an immediate loss.
+    for mark in "$cpu" "$opponent"; do
+        for cell in "${options[@]}"; do
+            board[cell]=$mark
+            if has_line "$mark"; then
+                board[cell]=$cell
+                printf '%s\n' "$cell"
+                return 0
+            fi
+            board[cell]=$cell
+        done
+    done
+    printf '%s\n' "${options[RANDOM % ${#options[@]}]}"
 }
 
-#filingBoard 0 0 X
+play_round() {
+    local mode=$1 turn=X other=O cpu='' move count=0
+    board=(_ {1..9})
 
-function	occupiedPositionCheck() {
-	row=$1;
-	column=$2;
+    if [[ $mode == cpu ]]; then
+        read -r -p 'Press Enter to toss a coin (q to quit) > ' move || return 1
+        [[ $move == [qQ] ]] && return 1
+        if (( RANDOM % 2 )); then
+            cpu=O
+            printf 'You are X. You go first.\n'
+        else
+            cpu=X
+            printf 'You are O. Computer goes first.\n'
+        fi
+    fi
 
-	if [[ ${gameBoard[$row, $column]} == $placeHolder ]]
-	then
-		echo "position is free"
-		return 0
-	else
-		return 1
-	fi
+    show_board
+    while (( count < 9 )); do
+        if [[ $turn == "$cpu" ]]; then
+            move=$(cpu_move "$turn" "$other") || return 1
+            printf 'Computer (%s) plays %s.\n' "$turn" "$move"
+        else
+            read -r -p "$turn  Pick a square (1-9, q to quit) > " move || return 1
+            if [[ $move == [qQ] ]]; then
+                return 1
+            elif [[ $move != [1-9] ]]; then
+                printf 'Enter one number from 1 to 9.\n'
+                continue
+            elif [[ ${board[move]} != "$move" ]]; then
+                printf 'Square %s is occupied. Try again.\n' "$move"
+                continue
+            fi
+        fi
+
+        board[move]=$turn
+        count=$((count + 1))
+        show_board
+        if has_line "$turn"; then
+            printf '%s wins!\n' "$turn"
+            return 0
+        fi
+        other=$turn
+        if [[ $turn == X ]]; then turn=O; else turn=X; fi
+    done
+    printf 'Draw!\n'
 }
 
-function horizontalRowCheck() {
-	row=0;
-	column=$1;
-	symbol=$2;
+main() {
+    local mode=cpu again
+    if (( $# == 1 )) && [[ $1 == --local ]]; then
+        mode=local
+    elif (( $# == 1 )) && [[ $1 == --help || $1 == -h ]]; then
+        printf '%s\n' 'Usage: bash TicTacToe.sh [--local]' \
+            'Play against the computer (coin toss), or pass --local for two players.' \
+            'X starts. Pick a free square from 1 to 9, or enter q to quit.' \
+            'Complete a row, column or diagonal to win.'
+        return 0
+    elif (( $# )); then
+        printf 'Usage: bash TicTacToe.sh [--local | --help]\n' >&2
+        return 2
+    fi
 
-	while (( ${gameBoard[$row, $column]} == $symbol && $row < $ROWS ))
-	do
-		(( row++ ))
-	done
-
-	if [[ $row -eq $ROWS ]]
-	then
-		return 1
-	fi
-	return 0
-}
-function verticalColumnCheck() {
-	columns=0;
-	row=$1;
-	symbol=$2;
-	
-	while (( ${gameBoard[$row, $column]} == $symbol && $column < $COLUMNS ))
-	do
-		(( column++ ))
-	done
-
-	if [[ $column -eq $COLUMNS ]]
-	then
-		return 1
-	fi
-	
-	return 0	
-
+    printf 'Tic-Tac-Toe  /  X starts  /  Three in a row wins\n'
+    while play_round "$mode"; do
+        read -r -p 'Play again? [y/N] ' again || break
+        [[ $again == [yY] || $again == [yY][eE][sS] ]] || break
+    done
+    printf 'Thanks for playing!\n'
 }
 
-function checkHorizontallyFilliedBoard() {
-	column=0;
-	while ((column < $COLUMNS ))
-	do
-		horizontalRowCheck $column $playerSymbol
-		resultForPlayer=$?
-
-		horizontalRowCheck $column $compSymbol
-		resultForComputer=$?
-
-		if [[ $resultForPlayer -eq 1 ]]
-		then
-			return 1
-		fi
-
-		if [[ $resultForComputer -eq 1 ]]
-		then
-			return 2
-		fi
-
-		(( column++ ))
-	
-	done
-	
-	return 0
-
-}
-
-function checkVerticallyFilliedBoard() {
-	row=0;
-	while (( $row < $ROWS ))
-	do
-		verticalColumnCheck $row $playerSymbol
-		resultForPlayer=$?
-
-		verticalColumnCheck $row $compSymbol
-		resultForComputer=$?
-
-		if [[ $resultForPlayer -eq 1 ]]
-		then
-			return 1
-		fi
-
-		if [[ $resultForComputer -eq 1 ]]
-		then
-			return 2
-		fi
-	
-		(( row++ ))
-
-	done
-
-	return 0
-
-}
-
-function checkLeftDiagonal() {
-	symbol=$1
-	diagonal=0
-
-	if [[ $ROWS -eq $COLUMNs ]]
-	then
-		while (( ${gameBoard[$diagonal, $diagonal]} == $symbol && $diagonal < $COLUMNS ))
-		do
-			(( diagonal++ ))
-		done
-
-		if [[ $diagonal -eq 3 ]]
-		then
-			return 1
-		fi
-		return 0
-
-	fi
-	return 0
-}
-
-function checkRightDiagonal() {
-	symbol=$1
-	row=0
-	column=$(( $COLUMNS - 1 ))
-
-	while (( $column > 0 && ${gameBoard[$row,$column]} == $symbol ))
-	do
-		(( row++ ))
-		(( column-- ))
-	done
-
-	if [[ $row -eq $ROWS ]]
-	then
-		return 1
-	fi
-	return 0
-}
-
-function leftDiagonalFilliedCheck() {
-	checkLeftDiagonal $playerSymbol
-	resultForPlayer=$?
-
-	checkRightDiagonal $compSymbol
-	resultForComputer=$?
-
-	if [[ $rsultForPlayer -eq 1 ]]
-	then
-		return 1
-	fi
-
-	if [[ $resultForComputer -eq 1 ]]
-	then
-		return 2
-	fi
-
-	return 0
-}
-
-function rightDiagonalFilliedCheck() {
-	checkRightDiagonal $playerSymbol
-	rsultForPlayer=$?
-
-	checkRightDiagonal $compSymbol
-	resultForComputer=$?
-
-	if [[ $resultForPlayer -eq 1 ]]
-	then
-		return 1
-	fi
-
-	if [[ $resultForComputer -eq 1 ]]
-	then
-		return 2
-	fi
-
-	return 0
-}
-function playerPlay() {
-	while [ true ]
-	do
-		read -p "Enter Row : " player_row
-		read -p "Enter Column : " player_column
-
-		occupiedPositionCheck $row $column
-	
-		if [[ $? -eq 0 ]]
-		then
-			filingBoard $player_row $player_column $playerSymbol
-		else
-			echo "position is already Occupied, try diffrent space."
-			continue
-		fi
-	done
-}
-
-function computerPlay() {
-	while [ true ]
-	do
-		computer_rows=$(( RANDOM % 3 ))
-   	computer_Columns=$(( RANDOM % 3 ))
-
-	   occupiedPositionCheck $computer_rows $computer_columns
-	
-   	if [[ $? -eq 0 ]]
-   	then
-      	filingBoard $computer_rows $computer_columns $compSymbol
-   	else
-      	echo "position is already occupied. try duffrent space"
-			continue
-   	fi
-	done
-}
-
-function checkWinOrLoss() {
-	checkVerticallyFilledBoard
-	resultForVericallyFillied=$?
-
-	checkHorizontallyFilledBoard
-	resultForHorizontallyFillied=$?
-
-	checkLeftDiagonal
-	resultFoLleftDiagonal=$?
-
-	checkRightDiagonal
-	resultForRightDiagonal=$?
-
-	if [[ $resultForVerticallyFilled -eq 1 || $resultForHorizontallyFilled -eq 1 || $resultForLeftDiagonal -eq 1 || $resultForRightDiagonal -eq 1 ]]
-	then
-		echo "player have Win the Game..!"
-		return 1	
-	fi
-
-	if [[ $resultForVerticallyFilled -eq 2 || $resultForHorizontallyFilled -eq 2 || $resultForLeftDiagonal -eq 2 || $resultForRightDiagonal -eq 2 ]]
-	then
-		echo "computer have win the Game..!"
-		return 1
-	fi
-	
-	f [ $? -eq 1 ]
-   then
-      echo "Game is draw..!"
-      return 1
-   fi
-
-	return 0
-}
-
-
-function playGame() {
-
-	while [ true ]
-	do
-			playerPlay
-			printBoard
-			checkWin			
-			if [[ $? == 1 ]]
-			then
-				break;
-			fi
-			
-			computerPlay
-			printBoard
-			checkWin
-			if [[ $? == 1 ]]
-			then 
-				break;
-			fi
-	done 
-}
-
-
-
-
-function tossCoin() {
-	echo -e "\n press Enter to Toss a Coin :"
-	read ch
-	coin=$(( RANDOM % 2 ))
-
-	#flip coin
-	if (( $coin == 0 ))
-	then
-		echo "you are Playing First..."
-	else
-		echo "computer is Playing First..."
-	fi
-	
-	playGame 
-}
-
-tossCoin
-
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    main "$@"
+fi
