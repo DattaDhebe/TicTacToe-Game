@@ -24,6 +24,7 @@
   let pendingCPU;
   let audio;
   const scores = new Map();
+  const storagePrefix = 'dhebe-tictactoe:';
   const markAt = index => index % 2 ? 'O' : 'X';
   const scoreKey = () => mode === 'cpu' ? difficulty : 'local';
   const position = () => {
@@ -37,7 +38,7 @@
     if (!scores.has(key)) {
       let saved;
       try {
-        saved = JSON.parse(localStorage.getItem('dhebe-tictactoe:' + key));
+        saved = JSON.parse(localStorage.getItem(storagePrefix + key));
       } catch { /* Use in-memory scores when storage is unavailable. */ }
       const valid = ['X', 'O', 'draw'].every(k => Number.isSafeInteger(saved?.[k]) && saved[k] >= 0);
       scores.set(key, valid ? saved : { X: 0, O: 0, draw: 0 });
@@ -48,9 +49,16 @@
   function saveScore() {
     const score = getScore();
     try {
-      localStorage.setItem('dhebe-tictactoe:' + scoreKey(), JSON.stringify(score));
+      localStorage.setItem(storagePrefix + scoreKey(), JSON.stringify(score));
     } catch { /* The in-memory score is still current. */ }
   }
+
+  window.addEventListener('storage', event => {
+    if (event.key === null) scores.clear();
+    else if (event.key.startsWith(storagePrefix)) scores.delete(event.key.slice(storagePrefix.length));
+    else return;
+    render();
+  });
 
   function effect(frequency) {
     if (sound.getAttribute('aria-pressed') !== 'true' || !audio) return;
@@ -187,6 +195,7 @@
       if (confirmation.returnValue === 'ok') action();
       else resumeRound();
     };
+    clearTimeout(pendingCPU);
     confirmation.showModal();
   }
 
@@ -219,8 +228,10 @@
       newRound();
     });
   });
-  byId('help').addEventListener('click', () => byId('instructions').showModal());
-
+  byId('help').addEventListener('click', () => {
+    clearTimeout(pendingCPU);
+    byId('instructions').showModal();
+  });
   byId('instructions').addEventListener('close', resumeRound);
 
   document.addEventListener('keydown', event => {
