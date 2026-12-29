@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tic Tac Toe browser checks</title>
+<pre id="result">Running browser checks…</pre>
+<iframe title="Game under test" width="1280" height="800"></iframe>
+<script>
+  // Serve this test and docs/ together on a temporary local origin.
+  const frame = document.querySelector('iframe');
+  const report = document.querySelector('#result');
+  const assert = (condition, message) => {
+    if (!condition) throw new Error(message);
+    report.textContent += '\nOK – ' + message;
+  };
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  async function run() {
+    const doc = frame.contentDocument;
+    const id = name => doc.getElementById(name);
+    const cells = Array.from(doc.querySelectorAll('.cell'));
+    const play = (...keys) => keys.forEach(key => cells[key - 1].click());
+    const count = () => doc.querySelectorAll('.occupied').length;
+    const value = name => Number(id(name).textContent);
+    await doc.fonts.ready;
+    assert(cells.length === 9 && !count(), 'Nine empty cells');
+    assert([...doc.images].every(img => img.naturalWidth > 0), 'Character and title artwork loaded');
+    for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1100, 900], [1440, 900]]) {
+      frame.width = width;
+      frame.height = height;
+      await wait(40);
+      const board = id('board').getBoundingClientRect();
+      const root = doc.documentElement;
+      assert(root.scrollWidth <= root.clientWidth && board.left >= 0 &&
+        board.right <= root.clientWidth && Math.abs(board.width - board.height) < 1 &&
+        cells[0].offsetWidth >= 44, 'Square board fits at ' + width + 'px');
+    }
+
+    id('hint').click();
+    assert(cells[4].classList.contains('suggested'), 'A hint suggests the center without playing');
+    play(1, 2);
+    assert(count() === 1, 'Input locked during CPU turn');
+    id('undo').click();
+    await wait(600);
+    assert(count() === 0, 'Undo cancels delayed CPU reply');
+
+    id('level').value = 'hard';
+    id('level').dispatchEvent(new Event('change'));
+    play(1);
+    id('help').click();
+    await wait(600);
+    assert(count() === 1 && id('instructions').open, 'Help pauses opponent');
+    id('instructions').close();
+    await wait(650);
+    assert(count() === 2 && cells[4].classList.contains('occupied'), 'Hard CPU takes the center');
+    id('undo').click();
+    assert(count() === 0, 'Undo removes a pair of moves');
+
+    id('local').click();
+    const wins = value('x-score');
+    const draws = value('draws');
+    doc.body.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+    play(1, 2, 5, 4, 9, 6);
+    assert(count() === 5 && value('x-score') === wins + 1 &&
+      doc.querySelectorAll('.won').length === 3, 'Keyboard, occupied cells, diagonal win and game lock');
+    id('round').click();
+    play(1, 2, 3, 5, 8, 6, 4, 7, 9);
+    assert(value('draws') === draws + 1, 'Full board counts as one draw');
+    id('reset').click();
+    id('approve').click();
+    await wait(50);
+    assert(count() === 0 && !value('x-score') && !value('draws'), 'Reset clears the active scoreboard');
+    report.dataset.outcome = 'pass';
+  }
+  frame.onload = () => run().catch(error => {
+    report.textContent += '\nFAIL – ' + error.message;
+    report.dataset.outcome = 'fail';
+  });
+  frame.src = '../docs/index.html';
+</script>
