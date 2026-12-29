@@ -14,7 +14,7 @@
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   // Native dialogs queue their close event separately from JavaScript timers.
-  // Wait for the event and the game's own DOM updates, even under virtual time.
+  // Wait for the event before checking the board.
   function closeDialog(dialog, action) {
     return new Promise(resolve => {
       dialog.addEventListener('close', resolve, { once: true });
@@ -81,6 +81,13 @@
   frame.onload = () => run().catch(error => {
     report.textContent += '\nFAIL – ' + error.message;
     report.dataset.outcome = 'fail';
+  }).finally(() => {
+    if (location.search === '?report') {
+      fetch('/report', {
+        method: 'POST',
+        body: JSON.stringify({ outcome: report.dataset.outcome, log: report.textContent }),
+      });
+    }
   });
   frame.src = '../docs/index.html';
 </script>

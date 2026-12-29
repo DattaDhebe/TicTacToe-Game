@@ -71,7 +71,7 @@ Use Bash and Node.js 22 for the first three checks. The browser test also needs 
 bash tests/terminal.sh
 node --check docs/game.js
 node --test tests/engine.test.js
-bash tests/browser.sh
+python3 tests/browser.py
 ```
 
 The [test workflow](.github/workflows/test.yml) runs on pushes and pull requests. The strategy tests check every row, column and diagonal, distinguish last-move wins from draws, and explore every legal opponent reply against Hard playing either mark. The browser checks exercise five viewport sizes and play through wins, draws, hints, undo and resets in a temporary profile.

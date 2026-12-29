@@ -22,4 +22,4 @@ jobs:
           node --check docs/game.js
           node --test tests/engine.test.js
       - name: Exercise the HTML game in a temporary Chrome profile
-        run: bash tests/browser.sh
+        run: python3 tests/browser.py
