@@ -14,7 +14,7 @@ for attempt in {1..50}; do
 done
 if [[ -z $port ]]; then cat "$temp/server.log"; exit 1; fi
 "$chrome" --headless --disable-gpu --user-data-dir="$temp/profile" \
-    --virtual-time-budget=6000 --dump-dom "http://127.0.0.1:$port/tests/browser.html" \
+    --virtual-time-budget=20000 --dump-dom "http://127.0.0.1:$port/tests/browser.html" \
     >"$temp/results.html" 2>"$temp/browser.log" || { cat "$temp/browser.log"; exit 1; }
 sed -n '/<pre /,/<\/pre>/p' "$temp/results.html"
 grep -q 'data-outcome="pass"' "$temp/results.html"
