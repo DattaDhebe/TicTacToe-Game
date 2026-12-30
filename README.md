@@ -10,7 +10,7 @@
 [![Game tests](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/test.yml)
 [![Online game](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/online.yml/badge.svg?branch=master)](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/online.yml)
 
-**[Play online](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)** · **[Play against the CPU or share a screen](https://dattadhebe.github.io/TicTacToe-Game/)** · [Terminal game](#play-in-a-terminal)
+**[Play online](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)** · **[Top 10](#top-10-leaderboard)** · **[Play against the CPU or share a screen](https://dattadhebe.github.io/TicTacToe-Game/)** · [Terminal game](#play-in-a-terminal)
 
 Meet a random opponent or invite a friend to play on another phone or computer. No account needed. You can also [download the ZIP](https://github.com/DattaDhebe/TicTacToe-Game/archive/refs/heads/master.zip) to play offline.
 
@@ -25,6 +25,24 @@ Meet a random opponent or invite a friend to play on another phone or computer. 
 </p>
 
 Click any animation to play. Turn on the speaker in the game to hear each result.
+
+## Top 10 leaderboard
+
+[![Top 10 online players by wins, with losses, draws, current streak and best winning streak. Open the live leaderboard.](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/api/leaderboard?format=svg)](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/#leaderboard)
+
+**[See the live standings and your rank](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/#leaderboard)**, even if you're outside the top ten. The game refreshes the table every five seconds while it's open. GitHub can cache this image.
+
+Finish a private or random online round against a different browser profile to qualify. Wins put you higher on the board. A loss or draw ends your current win streak and keeps your personal best. CPU games, shared-screen play and unfinished rounds stay out of the rankings.
+
+<details>
+<summary>Public names, scoring and ties</summary>
+
+- Open **Top 10** in the online game. Keep your generated alias or enter a public name and select **Save**. Select **Use alias** to switch back. Top ten names appear in the game and on GitHub. Your room nickname stays private.
+- Choose up to 16 characters, starting with a letter or digit. Spaces, hyphens and underscores are also allowed. Names can repeat. Your browser profile holds the key to your record, so changing devices or clearing browser data can start a new record.
+- The server counts each completed round once. Streaks follow the player when X and O swap in a rematch. Ties go to the longer current streak, then longer best streak, fewer losses, more draws and finally the earlier leaderboard entry.
+- Rankings start with rounds completed after the leaderboard launched on 30 December 2026. The earlier totals did not store individual results.
+
+</details>
 
 ## Milestone badges
 
@@ -156,6 +174,9 @@ In solo play, press **Enter** for the coin toss. The winner takes X and goes fir
 | [docs/game.js](docs/game.js) | Turns, CPU timer, hints, undo, sound and score storage |
 | [docs/milestones.js](docs/milestones.js) · [milestones.css](docs/milestones.css) | Personal challenge progress, unlocks and badge collections |
 | [server/badges.mjs](server/badges.mjs) | Public SVG badges for live counts and online records |
+| [docs/leaderboard.js](docs/leaderboard.js) · [leaderboard.css](docs/leaderboard.css) | Live standings, personal rank and public name editor |
+| [server/leaderboard.mjs](server/leaderboard.mjs) · [leaderboard-svg.mjs](server/leaderboard-svg.mjs) | Top ten query and README image |
+| [server/players.mjs](server/players.mjs) | Browser profile identifiers and default aliases |
 | [docs/online.js](docs/online.js) · [online.css](docs/online.css) | Lobby, matchmaking, invites, reconnects and shared scores |
 | [server/rooms.mjs](server/rooms.mjs) · [schema.sql](server/schema.sql) | Room API, turn validation, storage and expiry |
 | [docs/engine.js](docs/engine.js) | Win detection, move selection and minimax search |
@@ -196,11 +217,13 @@ GitHub Pages serves the offline game and links to a separate [multiplayer servic
 
 The multiplayer host serves the files from `docs/` at its root with `data-rooms="true"` on the HTML element. It routes same-origin `POST /api/room` requests to `handleRoom(request, db)` with a Cloudflare D1 database initialized from [server/schema.sql](server/schema.sql). Deploy the matching client and server together. Update the Online link and live test URL if you host your own copy.
 
-If upgrading a rooms-only database, add the `presence` table and `presence_expiry` index as well as the two tables for online records. The `presence` action uses a separate anonymous tab key. The server stores its digest and expiry, and returns only the two counts. Reloading a tab with session storage enabled keeps the count stable.
+For upgrades, apply the missing tables and their indexes in schema order before deploying. A rooms-only installation needs `presence`, `players`, `totals` and `leaderboard`. An installation with playtime tracking needs only `leaderboard` and its two indexes. The `presence` action uses a separate anonymous tab key. The server stores its digest and expiry, and returns only the two counts. Reloading a tab with session storage enabled keeps the count stable.
 
 Serve `GET` and `HEAD` on `/api/badge?stat=online` with [handleBadge](server/badges.mjs). Supported stats are `online`, `waiting`, `players`, `rounds` and `seconds`. Serve `GET /api/stats` with the JSON result of `getTotals(db)` from [rooms.mjs](server/rooms.mjs). These requests never create players or keep sessions alive. Point all five badge images at your own service if you fork the game.
 
-For an existing installation with presence tracking, apply the new `players` and `totals` table definitions from the schema before updating the server. The browser generates a random identifier when entering a game and keeps it in local storage when possible. The server stores its digest for counting repeat players. It records both participants and the round duration in the same transaction as the final move when both clients supply identifiers. The public totals contain no names or identifiers.
+Route `GET`, `HEAD` and `POST /api/leaderboard` to [handleLeaderboard](server/leaderboard.mjs). Public reads return the top ten as JSON or as an SVG with `?format=svg`. The GitHub Pages game uses this read-only list. A same-origin POST reads a browser's rank or updates its public name. Only a final move accepted by the server can change scores. When hosting a fork, update the leaderboard links and image URL too.
+
+The online game generates a random identifier when entering a game or opening the leaderboard and keeps it in local storage when possible. The server stores its digest for counting repeat players and tracking results. It records both participants and the round duration in the same transaction as the final move when both clients supply identifiers. The public totals contain no names or identifiers.
 
 The server checks each move and room revision before writing. The foreground game polls about once per second and backs off after network errors. The invitation contains the room code. Each tab keeps its own seat token in session storage when available. Room records hold nicknames or aliases, seat and player digests, board state, scores, rematch votes and activity times. Expired rooms stop accepting requests and are removed in batches as new rooms are created.
 

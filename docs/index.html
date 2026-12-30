@@ -8,17 +8,25 @@
   <title>Tic Tac Toe · Dhebe Arcade</title>
   <link rel="icon" href="art/controller.svg" type="image/svg+xml">
   <!-- Bump the shared revision when releasing new markup, styles or scripts. -->
-  <link rel="stylesheet" href="style.css?v=8">
-  <link rel="stylesheet" href="online.css?v=8">
-  <link rel="stylesheet" href="reaction.css?v=8">
-  <link rel="stylesheet" href="milestones.css?v=8">
-  <script defer src="engine.js?v=8"></script>
-  <script defer src="milestones.js?v=8"></script>
-  <script defer src="online.js?v=8"></script>
-  <script defer src="game.js?v=8"></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="online.css?v=9">
+  <link rel="stylesheet" href="reaction.css?v=9">
+  <link rel="stylesheet" href="milestones.css?v=9">
+  <link rel="stylesheet" href="leaderboard.css?v=9">
+  <script defer src="leaderboard.js?v=9"></script>
+  <script defer src="engine.js?v=9"></script>
+  <script defer src="milestones.js?v=9"></script>
+  <script defer src="online.js?v=9"></script>
+  <script defer src="game.js?v=9"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cup" viewBox="0 0 32 32">
+      <path d="M8 6H2q0 10 9 10M24 6h6q0 10-9 10" fill="none"/>
+      <path fill="#ffda57" d="M8 3h16c0 9-1 15-6 16v5h5l2 5H7l2-5h5v-5C9 18 8 12 8 3Z"/>
+      <path d="M12 7q0 4 1.5 6" stroke="#fffdf6"/>
+      <path d="M11 24h10"/>
+    </symbol>
     <symbol id="sound-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
     <symbol id="sound-off" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3Zm13 1 5 5m-5 0 5-5"/></symbol>
     <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .3-1 1.7m0 3.5v.1"/></symbol>
@@ -52,6 +60,9 @@
   <header>
     <div class="brand"><img src="art/controller.svg" width="43" height="37" alt="">Dhebe Arcade</div>
     <div class="tools">
+      <button id="leaderboard" aria-label="Top 10 leaderboard" aria-haspopup="dialog" title="Top 10 leaderboard">
+        <svg aria-hidden="true"><use href="#cup"/></svg><span>Top 10</span>
+      </button>
       <button id="badges" aria-label="My badges" aria-haspopup="dialog">
         <img src="art/medal-crown.svg" alt="" width="25" height="28"><span>Badges <b id="badge-tally"></b></span>
       </button>
@@ -276,6 +287,47 @@
     </button>
   </dialog>
 
+  <dialog id="leaderboard-dialog" aria-labelledby="leaderboard-title">
+    <div class="ranking-head">
+      <svg aria-hidden="true"><use href="#cup"/></svg>
+      <h2 id="leaderboard-title">Top 10 players</h2>
+      <span id="ranking-status" role="status">Loading</span>
+      <form method="dialog"><button id="leaderboard-close" aria-label="Close leaderboard" autofocus>×</button></form>
+    </div>
+    <div class="ranking-body">
+      <table id="ranking-table" aria-label="Online players ranked by wins">
+        <thead><tr>
+          <th scope="col" aria-label="Rank">#</th>
+          <th scope="col">Player</th>
+          <th scope="col"><span>Wins</span><abbr title="Wins">W</abbr></th>
+          <th scope="col"><span>Losses</span><abbr title="Losses">L</abbr></th>
+          <th scope="col"><span>Draws</span><abbr title="Draws">D</abbr></th>
+          <th scope="col" title="Current winning streak">Streak</th>
+          <th scope="col" title="Best winning streak">Best</th>
+        </tr></thead>
+        <tbody id="leaderboard-rows"></tbody>
+      </table>
+      <div id="ranking-empty" hidden>
+        <img src="art/medal-ace.svg" alt="" width="62" height="69">
+        <div><strong>First place is open!</strong>Finish an online round against another player to enter the rankings.</div>
+      </div>
+      <p id="ranking-error" role="alert" hidden></p>
+      <div class="ranking-info">
+        <p><span>W / L / D = wins, losses and draws. </span>More wins rank higher. A draw or loss resets your streak. Best shows your longest winning streak.</p>
+        <div class="online-info" id="ranking-profile" hidden>
+          <div class="ranking-personal"><label for="leaderboard-name">Your public name</label><strong id="ranking-position"></strong></div>
+          <form id="leaderboard-form">
+            <input id="leaderboard-name" autocomplete="off" autocapitalize="none" spellcheck="false" dir="auto" aria-describedby="name-info" required disabled>
+            <button id="ranking-save" type="submit" disabled>Save</button>
+            <button id="ranking-reset" type="button" disabled>Use alias</button>
+          </form>
+          <p id="ranking-feedback" role="status" hidden></p>
+          <p id="name-info">Up to 16 characters. Top 10 names appear here and on GitHub. Your room nickname stays private.</p>
+        </div>
+        <p class="offline-info"><a href="https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/#leaderboard" target="_blank" rel="noopener noreferrer">Play online to rank or edit your public name ↗</a></p>
+      </div>
+    </div>
+  </dialog>
   <dialog id="badge-case" aria-labelledby="badge-title" aria-describedby="badge-summary">
     <div class="badge-head">
       <div><h2 id="badge-title">My badges</h2><div id="badge-summary"></div></div>
@@ -308,6 +360,7 @@
     <p><b>Online</b> pairs you with another person who chooses <b>Play with a random player</b>. You can cancel while waiting. To play privately, enter a nickname, create a room and send the link or code to a friend.</p>
     <p class="online-info">Both players choose <b>Rematch</b> to play again and swap sides. Leaving ends the game for both.</p>
     <p class="online-info"><b>Online</b> counts active multiplayer tabs, including yours. The <b>random queue</b> counts people still looking for a match. Two waiting players are paired automatically.</p>
+    <p><b>Top 10</b> ranks completed online rounds between different browser profiles. Open it in the online game to change your public alias. Your room nickname stays private.</p>
     <p class="online-info">The lobby totals count completed online rounds, time from first move to last and distinct browser profiles that have finished a game. An anonymous browser key helps count repeat players once.</p>
     <p class="offline-info"><b>vs CPU</b> gives you X. Easy plays randomly, Medium takes wins and blocks threats, and Hard plays perfectly. Choose <b>2 Players</b> to share a screen.</p>
     <p>Tap a square or use <kbd>1</kbd>–<kbd>9</kbd> in reading order. Use the arrow keys to move, then press Enter or Space.</p>

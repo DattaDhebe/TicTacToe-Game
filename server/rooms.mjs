@@ -1,3 +1,5 @@
+import { alias, digest, playerId } from './players.mjs';
+
 const TTL = 2 * 60 * 60_000;
 const HEARTBEAT = 8_000;
 const ONLINE = 25_000;
@@ -94,10 +96,25 @@ async function saveResult(db, update, code, game) {
   const guard = `EXISTS (SELECT 1 FROM rooms WHERE code = ? AND json_extract(data, '$.resultId') = ?)`;
   const participant = seat => db.prepare(`INSERT OR IGNORE INTO players (id)
     SELECT ? WHERE ${guard}`).bind(seat.player, code, game.resultId);
+  const outcome = result(game.board);
+  const ranked = mark => {
+    const player = game.seats[mark].player;
+    const won = Number(outcome === mark);
+    return db.prepare(`INSERT INTO leaderboard (player, name, wins, losses, draws, streak, best)
+      SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${guard}
+      ON CONFLICT(player) DO UPDATE SET
+        wins = wins + excluded.wins, losses = losses + excluded.losses, draws = draws + excluded.draws,
+        streak = (streak + 1) * excluded.wins,
+        best = MAX(best, (streak + 1) * excluded.wins)`)
+      .bind(player, alias(player), won, Number(outcome === opposite(mark)), Number(outcome === 'draw'),
+        won, won, code, game.resultId);
+  };
   const [write] = await db.batch([
     update,
     participant(game.seats.X),
     participant(game.seats.O),
+    // A two-tab game contributes to playtime, but cannot award a win against yourself.
+    ...(game.seats.X.player === game.seats.O.player ? [] : [ranked('X'), ranked('O')]),
     db.prepare(`INSERT INTO totals (id, rounds, elapsed_ms)
       SELECT 1, 1, ? WHERE ${guard}
       ON CONFLICT(id) DO UPDATE SET rounds = rounds + 1, elapsed_ms = elapsed_ms + excluded.elapsed_ms`)
@@ -140,11 +157,6 @@ async function match(db, id, player) {
   return error(409, 'Lots of players just joined. Please try again.');
 }
 
-async function digest(value) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value.toLowerCase()));
-  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
-}
-
 export async function handleRoom(request, db) {
   const origin = request.headers.get('Origin');
   if (origin && origin !== new URL(request.url).origin) return error(403, 'Use the game page.');
@@ -169,10 +181,8 @@ export async function handleRoom(request, db) {
   // the automated public smoke test play normally without entering the totals.
   let player;
   if ((newRoom || action === 'join') && body.playerKey !== undefined) {
-    if (typeof body.playerKey !== 'string' || !/^[a-f0-9]{64}$/i.test(body.playerKey)) {
-      return error(400, 'Invalid browser key.');
-    }
-    player = await digest('player:' + body.playerKey);
+    player = await playerId(body.playerKey);
+    if (!player) return error(400, 'Invalid browser key.');
   }
   const badName = () => error(400, 'Use a name between 1 and 24 characters.');
   if (newRoom) {

@@ -135,6 +135,9 @@
       const board = id('board').getBoundingClientRect();
       const root = doc.documentElement;
       const badges = id('badges').getBoundingClientRect();
+      const top = id('leaderboard').getBoundingClientRect();
+      assert(top.width > 0 && top.left >= 0 && top.right <= badges.left,
+        'Leaderboard button fits without overlapping badges at ' + width + 'px');
       assert(badges.width > 0 && badges.left >= 0 && badges.right <= root.clientWidth + 1,
         'Badge button fits at ' + width + 'px');
       assert(root.scrollWidth <= root.clientWidth && board.left >= 0 &&

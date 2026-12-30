@@ -389,6 +389,10 @@
   if (isOnline) {
     rooms = startOnlineGame({ drawBoard, confirmAction, effect, showReaction, closeReaction });
   } else {
+    if (typeof startLeaderboard === 'function') {
+      startLeaderboard();
+      byId('leaderboard-dialog')?.addEventListener('close', resumeRound);
+    }
     render();
   }
 })();

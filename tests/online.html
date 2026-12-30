@@ -138,6 +138,43 @@
     rematch.click();
   }
 
+  async function checkLeaderboard() {
+    const dialog = id('leaderboard-dialog');
+    const rows = () => Array.from(id('leaderboard-rows').querySelectorAll('tr[data-rank]'));
+    const name = id('leaderboard-name');
+    id('leaderboard').click();
+    await until('Two ranked players', () => dialog.open && rows().length === 2 && !name.disabled);
+    await fits('leaderboard', 'leaderboard-dialog', 'leaderboard-rows', 'leaderboard-name', 'leaderboard-close');
+    if (dialog.querySelector('.ranking-body').scrollWidth > dialog.clientWidth + 1) {
+      throw new Error('Leaderboard overflows at ' + frame.width + 'px');
+    }
+    // The host won once, then both players drew. Neither private nickname is public.
+    const records = ['1,0,1,0,1', '0,1,1,0,0'];
+    rows().forEach((row, index) => {
+      const cells = Array.from(row.cells, cell => cell.textContent.trim());
+      if (Number(row.dataset.rank) !== index + 1 || cells.slice(2).join(',') !== records[index]) {
+        throw new Error('Incorrect leaderboard record at rank ' + (index + 1));
+      }
+      if (!cells[1] || ['Host', 'Guest'].includes(cells[1])) throw new Error('Expected public alias');
+    });
+
+    // Only assert our own rename. The other profile can edit its name at any time.
+    const index = invite ? 1 : 0;
+    const alias = invite ? 'TealOwl' : 'RubyFox';
+    name.value = alias;
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    id('leaderboard-form').requestSubmit();
+    await until('Public name updated', () => rows()[index]?.cells[1].textContent.trim() === alias);
+    const response = await fetch('/api/leaderboard', { cache: 'no-store' });
+    const { leaders } = await response.json();
+    if (!response.ok || leaders.length !== 2 || leaders[index].name !== alias ||
+        leaders[index].rank !== index + 1 || rows().length !== 2) {
+      throw new Error('Rename did not preserve both ranked players');
+    }
+    id('leaderboard-close').click();
+    await until('Dismiss leaderboard', () => !dialog.open);
+  }
+
   async function checkMatchmaking() {
     const previous = frame.contentWindow.location.hash;
     // Open a clean lobby in both profiles without either player's invite.
@@ -145,6 +182,7 @@
     await fits('random-play');
     await checkBadges(2);
     await checkCounts('Lobby', 2, 0);
+    await checkLeaderboard();
     await until('Totals after a win and draw', () => id('total-players').textContent === '2' &&
       id('total-rounds').textContent === '2' && !['–', '0s'].includes(id('total-time').textContent));
     await fits('total-players', 'total-rounds', 'total-time');

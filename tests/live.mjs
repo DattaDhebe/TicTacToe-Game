@@ -30,12 +30,13 @@ assert.ok(html.includes('id="random-play"') && html.includes('id="cancel-search"
 assert.ok(html.includes('id="online-count"') && html.includes('id="waiting-count"'), 'Live counters are missing');
 assert.ok(html.includes('id="draw-cat"'), 'Draw animation is missing');
 assert.ok(html.includes('id="badge-case"'), 'Milestone collection is missing');
+assert.ok(html.includes('id="leaderboard"') && html.includes('id="leaderboard-dialog"'), 'Leaderboard is missing');
 for (const field of ['total-players', 'total-rounds', 'total-time', 'badge-playtime']) {
   assert.ok(html.includes('id="' + field + '"'), 'Missing record: ' + field);
 }
 const revision = html.match(/src="game\.js\?v=(\d+)"/)?.[1];
 assert.ok(revision, 'Game script is missing a release number');
-for (const script of ['engine', 'game', 'online', 'milestones']) {
+for (const script of ['engine', 'game', 'online', 'milestones', 'leaderboard']) {
   const asset = script + '.js?v=' + revision;
   assert.ok(html.includes('src="' + asset + '"'), 'Mixed game release: ' + script);
   const response = await request('/' + asset);
@@ -63,6 +64,27 @@ for (const [stat, label] of Object.entries({
   assert.match(await badge.text(), new RegExp('<title>' + label + ': ' + value + '</title>'));
 }
 console.log('The public stats endpoint and all five README badges are available.');
+
+// Read the public ranking without creating a player or changing any names.
+const rankings = await request('/api/leaderboard');
+assert.match(rankings.headers.get('content-type'), /^application\/json/i);
+const table = await rankings.json();
+assert.deepEqual(Object.keys(table), ['leaders']);
+assert.ok(Array.isArray(table.leaders) && table.leaders.length <= 10);
+for (const [index, row] of table.leaders.entries()) {
+  assert.deepEqual(Object.keys(row).sort(), ['best', 'draws', 'losses', 'name', 'rank', 'streak', 'wins']);
+  assert.equal(row.rank, index + 1);
+  assert.ok(typeof row.name === 'string' && row.name.trim());
+  for (const field of ['wins', 'losses', 'draws', 'streak', 'best']) {
+    assert.ok(Number.isSafeInteger(row[field]) && row[field] >= 0, 'Invalid public ' + field);
+  }
+  assert.ok(row.streak <= row.best && row.best <= row.wins);
+}
+const leaderboardImage = await request('/api/leaderboard?format=svg');
+assert.match(leaderboardImage.headers.get('content-type'), /^image\/svg\+xml/i);
+assert.match(leaderboardImage.headers.get('cache-control'), /no-cache/);
+assert.match(await leaderboardImage.text(), /<title\b[^>]*>Tic Tac Toe leaderboard<\/title>/i);
+console.log('The Top 10 leaderboard and its README image are available.');
 
 // The client can fall back to a beep, so check that each real clip is deployed.
 for (const result of ['win', 'loss', 'draw']) {

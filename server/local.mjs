@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { handleRoom, getTotals } from './rooms.mjs';
 import { handleBadge } from './badges.mjs';
+import { handleLeaderboard } from './leaderboard.mjs';
 
 const types = { js: 'text/javascript', css: 'text/css', woff: 'font/woff', svg: 'image/svg+xml', mp3: 'audio/mpeg' };
 const readAsset = path => readFile(new URL('../docs' + path, import.meta.url));
@@ -53,11 +54,12 @@ export async function startLocal({ port = 0, testHandler, onError = console.erro
       }
       const url = new URL('http://' + host + req.url);
       const path = url.pathname;
-      if (req.method === 'POST' && path === '/api/room') {
+      if (path === '/api/leaderboard' || (req.method === 'POST' && path === '/api/room')) {
         const request = new Request(url, {
-          method: 'POST', headers: req.headers, body: req, duplex: 'half',
+          method: req.method, headers: req.headers,
+          ...(req.method === 'POST' ? { body: req, duplex: 'half' } : {}),
         });
-        const reply = await handleRoom(request, db);
+        const reply = await (path === '/api/room' ? handleRoom : handleLeaderboard)(request, db);
         res.writeHead(reply.status, Object.fromEntries(reply.headers)).end(await reply.text());
         return;
       }
