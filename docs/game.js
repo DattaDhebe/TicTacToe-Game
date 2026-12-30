@@ -8,6 +8,8 @@
   const level = byId('level');
   const sound = byId('sound');
   const confirmation = byId('confirm');
+  const reaction = byId('reaction');
+  let reactionTimer;
   const cells = Array.from({ length: 9 }, (_, index) => {
     const button = document.createElement('button');
     button.className = 'cell';
@@ -137,6 +139,48 @@
     });
   }
 
+  function closeReaction() {
+    clearTimeout(reactionTimer);
+    if (reaction.open) reaction.close();
+  }
+
+  byId('dismiss-reaction').onclick = closeReaction;
+  reaction.oncancel = closeReaction;
+
+  // A background tab can receive the last move before its player returns.
+  function timeReaction() {
+    clearTimeout(reactionTimer);
+    if (reaction.open && !document.hidden) reactionTimer = setTimeout(closeReaction, 3000);
+  }
+  document.addEventListener('visibilitychange', timeReaction);
+
+  function showReaction(winner, you) {
+    const result = !you ? 'shared' : winner === you ? 'win' : 'loss';
+    reaction.dataset.result = result;
+    reaction.dataset.winner = winner;
+    byId('reaction-title').textContent = result === 'loss' ? 'You lost!' : 'Congratulations!';
+    byId('reaction-message').textContent = {
+      win: 'You win!',
+      loss: 'Better luck next round!',
+      shared: (winner === 'X' ? 'Player 1' : 'Player 2') + ' (' + winner + ') wins!',
+    }[result];
+    reaction.querySelector('.happy .face-mark').textContent = winner;
+    reaction.querySelector('.sad .face-mark').textContent = winner === 'X' ? 'O' : 'X';
+
+    const shower = byId('shower');
+    if (!shower.childElementCount) {
+      for (let i = 0; i < 60; i++) {
+        const piece = document.createElement('i');
+        piece.style.left = (i + .5) * 100 / 60 + '%';
+        piece.style.setProperty('--fall', 1.6 + Math.random() * 1.5 + 's');
+        piece.style.setProperty('--offset', -Math.random() * 3 + 's');
+        shower.append(piece);
+      }
+    }
+    reaction.showModal();
+    timeReaction();
+  }
+
   function place(index) {
     hint = null;
     const mark = markAt(moves.length);
@@ -149,6 +193,7 @@
     effect(end ? 840 : mark === 'X' ? 545 : 375);
     byId('announcement').textContent = mark + ' played square ' + (index + 1) + '.';
     render();
+    if (end?.winner) showReaction(end.winner, mode === 'cpu' ? 'X' : null);
     if (!end && mode === 'cpu' && mark === 'X') scheduleCPU();
   }
 
@@ -173,6 +218,7 @@
 
   function newRound() {
     clearTimeout(pendingCPU);
+    closeReaction();
     moves = [];
     hint = null;
     byId('announcement').textContent = 'New round. X starts.';
@@ -268,7 +314,7 @@
   });
 
   if (isOnline) {
-    rooms = startOnlineGame({ drawBoard, confirmAction, effect });
+    rooms = startOnlineGame({ drawBoard, confirmAction, effect, showReaction, closeReaction });
   } else {
     render();
   }

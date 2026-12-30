@@ -24,6 +24,8 @@ Invite a friend to play on another phone or computer. All you need is a browser 
 
 X opens. Take turns picking an empty square. Complete a row, column or diagonal to win. A full board without a winner is a draw.
 
+In the browser, wins bring a full-screen celebration with confetti. A loss brings a sad face and rain. Online players see their own result, and shared-screen players see both faces labelled X and O. Tap anywhere or press **Escape** to skip the three-second reaction. Draws keep the board visible.
+
 **Try the move in the animation.** Choose **2 Players** and play `1 → 2 → 5 → 4 → 9`. X wins on the diagonal. Replay the first three moves and try O on **9** instead. That blocks the diagonal, but X can now play **7** to threaten two lines at once. Only one of **3** and **4** can be blocked.
 
 ### Browser controls

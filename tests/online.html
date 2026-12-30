@@ -11,6 +11,7 @@
   const cell = n => id('board').querySelectorAll('.cell')[n - 1];
   const occupied = n => cell(n).classList.contains('occupied');
   const count = () => id('board').querySelectorAll('.occupied').length;
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const report = data => fetch('/report', {
     method: 'POST', body: JSON.stringify({ player, ...data }),
   });
@@ -33,7 +34,7 @@
         const message = id('room-error').textContent || id('status').textContent;
         throw new Error(step + ' timed out. ' + message);
       }
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await wait(50);
     }
   }
 
@@ -43,6 +44,48 @@
       if (url) frame.src = url;
       else frame.contentWindow.location.reload();
     });
+  }
+
+  async function checkReaction() {
+    const doc = frame.contentDocument;
+    const result = invite ? 'loss' : 'win';
+    const expected = invite ? 'You lost!' : 'Congratulations!';
+    const dialog = doc.querySelector('dialog#reaction[open][data-result="' + result + '"]');
+    const title = dialog?.querySelector('#reaction-title');
+    const dismiss = dialog?.querySelector('button#dismiss-reaction');
+    if (title?.textContent.trim() !== expected || !dismiss) throw new Error('Expected ' + expected);
+
+    // Catch even a brief reopening during sync or either player's rematch vote.
+    let replayed = false;
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.oldValue === null)) replayed = true;
+    });
+    observer.observe(dialog, { attributeFilter: ['open'], attributeOldValue: true });
+
+    await wait(450); // Let the entrance animation finish before measuring.
+    await fits('reaction-title', 'dismiss-reaction');
+    const box = dialog.getBoundingClientRect();
+    const viewport = doc.documentElement;
+    if (box.left > 1 || box.top > 1 || box.right < viewport.clientWidth - 1 ||
+        box.bottom < viewport.clientHeight - 1) throw new Error('Reaction does not cover viewport');
+    const label = title.getBoundingClientRect();
+    if (label.top < 0 || label.bottom > viewport.clientHeight + 1 ||
+        title.scrollWidth > title.clientWidth + 1) throw new Error('Reaction title clipped');
+
+    if (invite) {
+      dismiss.click();
+      await wait(150);
+      if (dialog.open) throw new Error('Guest could not dismiss the loss');
+    } else {
+      await wait(2000);
+      if (!dialog.open) throw new Error('Win closed too soon');
+      await wait(1200);
+      if (dialog.open) throw new Error('Win did not close automatically after three seconds');
+    }
+    return () => {
+      observer.disconnect();
+      if (replayed || dialog.open) throw new Error('Reaction replayed during sync or rematch');
+    };
   }
 
   async function run() {
@@ -89,6 +132,7 @@
     const score = mark => Number(id(mark + '-score').textContent);
     await until('Diagonal win', () => count() === 5 && score('x') === 1 && score('o') === 0 &&
       [1, 5, 9].every(n => cell(n).classList.contains('won')));
+    const checkNoReplay = await checkReaction();
     const rematch = id('rematch');
     await until('Rematch offer', () => !rematch.hidden && !rematch.disabled &&
       (!invite || rematch.textContent.trim() === 'Accept rematch'));
@@ -101,6 +145,7 @@
       cell(3).click();
     }
     await until('New round sync', () => count() === 1 && occupied(3));
+    checkNoReplay();
     await report({});
   }
   run().catch(error => report({ error: error.stack || error.message }));

@@ -1,7 +1,7 @@
 'use strict';
 
 // The online host serves the same board with data-rooms="true" and a same-origin API.
-function startOnlineGame({ drawBoard, confirmAction, effect }) {
+function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, closeReaction }) {
 
   const id = key => document.getElementById(key);
   const nickname = id('player-name');
@@ -102,6 +102,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect }) {
 
   function returnToLobby(message) {
     clearTimeout(pollTimer);
+    closeReaction();
     controller?.abort();
     if (seat) remember(sessionKey(seat.code), null);
     room = seat = null;
@@ -156,10 +157,14 @@ function startOnlineGame({ drawBoard, confirmAction, effect }) {
         history.replaceState(null, '', '#room=' + state.code);
         showRoom(true);
       } else if (room.revision !== state.revision) {
+        if (room.round !== state.round) closeReaction();
         const index = state.board.findIndex((value, i) => value && !room.board[i]);
         if (index !== -1) {
-          effect(TicTacToe.result(state.board) ? 840 : state.board[index] === 'X' ? 545 : 375);
+          const end = TicTacToe.result(state.board);
+          effect(end ? 840 : state.board[index] === 'X' ? 545 : 375);
           setText(id('announcement'), state.board[index] + ' played square ' + (index + 1) + '.');
+          // Polls, restored boards and rematch votes have no new winning move.
+          if (end?.winner) showReaction(end.winner, state.you);
         }
       }
       failures = 0;

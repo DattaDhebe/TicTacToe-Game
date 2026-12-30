@@ -30,6 +30,21 @@
     const play = (...keys) => keys.forEach(key => cells[key - 1].click());
     const count = () => doc.querySelectorAll('.occupied').length;
     const value = name => Number(id(name).textContent);
+    async function checkReaction(result, title) {
+      const dialog = id('reaction');
+      for (let i = 0; i < 40 && !dialog.open; i++) await wait(40);
+      assert(dialog.matches('dialog[open]') && dialog.dataset.result === result,
+        'Shows the ' + result + ' reaction');
+      if (title) assert(id('reaction-title').textContent.trim() === title, 'Title reads ' + title);
+      await closeDialog(dialog, () => id('dismiss-reaction').click());
+      assert(!dialog.open, 'Dismiss closes the ' + result + ' reaction');
+    }
+    async function playAndWait(key) {
+      const expected = count() + 2;
+      play(key);
+      for (let i = 0; i < 60 && count() < expected; i++) await wait(40);
+      assert(count() === expected, 'CPU replied to square ' + key);
+    }
     await doc.fonts.ready;
     assert(cells.length === 9 && !count(), 'Nine empty cells');
     assert([...doc.images].every(img => img.naturalWidth > 0), 'Character and title artwork loaded');
@@ -71,12 +86,39 @@
     play(1, 2, 5, 4, 9, 6);
     assert(count() === 5 && value('x-score') === wins + 1 &&
       doc.querySelectorAll('.won').length === 3, 'Keyboard, occupied cells, diagonal win and game lock');
+    await checkReaction('shared');
     id('round').click();
     play(1, 2, 3, 5, 8, 6, 4, 7, 9);
     assert(value('draws') === draws + 1, 'Full board counts as one draw');
+    assert(!id('reaction').open, 'Draw leaves the board visible without a reaction');
     id('reset').click();
     await closeDialog(id('confirm'), () => id('approve').click());
     assert(count() === 0 && !value('x-score') && !value('draws'), 'Reset clears the active scoreboard');
+
+    id('cpu').click();
+    id('level').value = 'easy';
+    id('level').dispatchEvent(new Event('change'));
+    const humanWins = value('x-score');
+    const cpuWins = value('o-score');
+    const math = frame.contentWindow.Math;
+    const originalRandom = math.random;
+    try {
+      // Easy picks the first available cell in its preference order.
+      math.random = () => 0;
+      await playAndWait(7); // O takes 5
+      await playAndWait(8); // O takes 1
+      play(9);
+      assert(value('x-score') === humanWins + 1, 'Human wins the bottom row against Easy');
+      await checkReaction('win', 'Congratulations!');
+      id('round').click();
+      await playAndWait(3);
+      await playAndWait(7);
+      await playAndWait(2); // O completes 5, 1, 9
+      assert(value('o-score') === cpuWins + 1, 'Easy wins the diagonal against the human');
+      await checkReaction('loss', 'You lost!');
+    } finally {
+      math.random = originalRandom;
+    }
     report.dataset.outcome = 'pass';
   }
   frame.onload = () => run().catch(error => {
