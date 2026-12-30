@@ -9,6 +9,7 @@
   <link rel="icon" href="art/controller.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="online.css">
+  <link rel="stylesheet" href="reaction.css">
   <script defer src="engine.js"></script>
   <script defer src="online.js"></script>
   <script defer src="game.js"></script>
@@ -146,6 +147,63 @@
       <button id="reset">Reset scores</button>
     </div>
   </main>
+
+  <dialog id="reaction" aria-labelledby="reaction-title" aria-describedby="reaction-message">
+    <button id="dismiss-reaction" aria-label="Back to board" autofocus>
+      <span id="shower" aria-hidden="true"></span>
+      <span class="faces" aria-hidden="true">
+        <span class="face happy">
+          <svg viewBox="0 0 240 240">
+            <circle cx="120" cy="137" r="91" fill="#ff9639" stroke-width="6"/>
+            <circle cx="120" cy="132" r="90" fill="#ffdc47" stroke-width="6"/>
+            <path d="M52 103q10-26 37-36m13-4 4-1" stroke="#fff6b1" stroke-width="8"/>
+            <g fill="#ff8970" stroke="none">
+              <ellipse cx="61" cy="145" rx="17" ry="10"/>
+              <ellipse cx="179" cy="145" rx="17" ry="10"/>
+            </g>
+            <path d="M66 126q15-37 32-4m44 0q17-33 32 4" stroke-width="9"/>
+            <path d="M75 147q45 10 90 0c-6 67-84 67-90 0Z" fill="currentColor" stroke-width="5"/>
+            <path d="M79 151q41 9 82 0l-4 11q-37 8-74 0Z" fill="#fffdf6" stroke="none"/>
+            <path d="M96 184q22-21 48 0-24 19-48 0Z" fill="#ff7581" stroke="none"/>
+            <g transform="rotate(-9 113 39)" stroke-width="5">
+              <path d="M72 57 62 18l28 15 20-26 20 26 28-15-10 39Z" fill="#ffad27"/>
+              <rect x="70" y="47" width="80" height="14" rx="7" fill="#ffef83"/>
+              <path d="m110 22 10 11-10 11-10-11Z" fill="#ff7581" stroke-width="3"/>
+            </g>
+            <use href="#spark" x="191" y="33" width="40" height="47"/>
+            <use href="#spark" x="5" y="152" width="32" height="38"/>
+          </svg>
+          <span class="face-mark"></span>
+        </span>
+        <span class="face sad">
+          <svg viewBox="0 0 240 240">
+            <circle cx="120" cy="137" r="91" fill="#748bea" stroke-width="6"/>
+            <circle cx="120" cy="132" r="90" fill="#a5d6ff" stroke-width="6"/>
+            <path d="M52 103q10-26 37-36m13-4 4-1" stroke="#eaf9ff" stroke-width="8"/>
+            <path d="M59 105q22 0 36-21m50 0q14 21 36 21" stroke-width="7"/>
+            <g fill="currentColor" stroke="none">
+              <ellipse cx="81" cy="134" rx="16" ry="20"/>
+              <ellipse cx="159" cy="134" rx="16" ry="20"/>
+              <path stroke="#fff" stroke-width="11" d="M77 127h1m77 0h1"/>
+            </g>
+            <path d="M91 184q29-34 58 0" stroke-width="8"/>
+            <g class="tear" fill="#58cbff" stroke-width="4">
+              <path d="M62 147c-3 13-17 23-17 34a17 17 0 0 0 34 0c0-11-14-21-17-34Z"/>
+              <path d="m54 179 1 5" stroke="white" stroke-width="5"/>
+            </g>
+            <g class="tear" fill="#58cbff" stroke-width="4">
+              <path d="M178 147c-3 13-17 23-17 34a17 17 0 0 0 34 0c0-11-14-21-17-34Z"/>
+              <path d="m170 179 1 5" stroke="white" stroke-width="5"/>
+            </g>
+          </svg>
+          <span class="face-mark"></span>
+        </span>
+      </span>
+      <span id="reaction-title"></span>
+      <span id="reaction-message"></span>
+      <span class="back-to-board">Back to board</span>
+    </button>
+  </dialog>
 
   <dialog id="instructions" aria-labelledby="instructions-title">
     <h2 id="instructions-title">How to play</h2>

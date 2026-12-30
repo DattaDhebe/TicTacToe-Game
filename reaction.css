@@ -1,0 +1,152 @@
+/* A modal keeps the board inert until the player skips the reaction or it expires. */
+html:has(#reaction[open]) { overflow: hidden; }
+#reaction {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    repeating-conic-gradient(from 6deg at 50% 44%, #fff6 0deg 8deg, transparent 9deg 19deg),
+    radial-gradient(ellipse at 50% 44%, #fff9d7 18%, #ffda57 65%, #ffaf46);
+}
+#reaction::backdrop { background: transparent; }
+#reaction[data-result="loss"] {
+  background: radial-gradient(ellipse at 50% 52%, #e6f5ff 8%, #a5c7fa 57%, #878adf);
+}
+#dismiss-reaction {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  gap: min(2.75vh, 24px);
+  background: none;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  overflow: hidden;
+  isolation: isolate;
+}
+#dismiss-reaction > * { flex-shrink: 0; }
+.faces { display: flex; justify-content: center; gap: 5vw; }
+.face { position: relative; width: min(65vw, 40vh, 365px); }
+.face svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  stroke-width: 4;
+  filter: drop-shadow(0 7px 0 #211e3624);
+  animation: cheer .79s ease-in-out infinite;
+}
+.sad svg { animation: droop 1.25s ease-in-out infinite; }
+.tear { animation: drip 1.05s ease-in infinite; }
+.tear:last-child { animation-delay: -.53s; }
+#reaction[data-result="win"] .sad,
+#reaction[data-result="loss"] .happy,
+#reaction:not([data-result="shared"]) .face-mark { display: none; }
+#reaction[data-result="shared"] .face { width: min(39vw, 34vh, 286px); }
+#reaction[data-winner="O"] .happy { order: 1; }
+.face-mark {
+  position: absolute;
+  bottom: 0;
+  right: 8%;
+  width: 24%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: min(6vw, 5vh, 44px);
+  -webkit-text-stroke: .055em;
+  border: var(--stroke);
+  border-radius: 50%;
+  background: var(--x);
+  box-shadow: var(--shadow);
+}
+#reaction[data-winner="X"] .sad .face-mark,
+#reaction[data-winner="O"] .happy .face-mark { background: var(--o); }
+
+#reaction-title {
+  font-size: min(10.6vw, 12.5vh, 108px);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  color: var(--paper);
+  -webkit-text-stroke: .115em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 .085em var(--ink);
+  transform: rotate(-2deg);
+}
+#reaction[data-result="loss"] #reaction-title { font-size: min(16vw, 13vh, 116px); }
+#reaction-message {
+  background: var(--ink);
+  color: var(--paper);
+  font-size: min(5.5vw, 5.4vh, 38px);
+  padding: .2em .92em;
+  border-radius: .48em;
+  transform: rotate(2deg);
+  margin: .25em 0 .44em;
+}
+.back-to-board {
+  background: var(--paper);
+  border: var(--stroke);
+  border-radius: 100px;
+  box-shadow: var(--shadow);
+  padding: .55em 1.3em;
+  font-size: clamp(14px, 2.4vh, 19px);
+}
+#dismiss-reaction:focus-visible .back-to-board { outline: 4px solid #5945da; outline-offset: 5px; }
+
+/* The negative delays spread the confetti or rain across the very first frame. */
+#shower { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+#shower i {
+  position: absolute;
+  top: -9%;
+  width: clamp(8px, 1vw, 17px);
+  aspect-ratio: .48;
+  background: var(--x);
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  animation: confetti var(--fall) linear var(--offset) infinite;
+}
+#shower i:nth-child(4n+2) { background: var(--o); }
+#shower i:nth-child(4n+3) { background: #9e8bff; }
+#shower i:nth-child(4n) { background: var(--paper); }
+#shower i:nth-child(3n) { aspect-ratio: 1; border-radius: 50%; }
+#reaction[data-result="loss"] #shower i {
+  background: #edfaff;
+  border: 0;
+  border-radius: 60% 0 60% 60%;
+  aspect-ratio: 1;
+  animation-name: rain;
+}
+@keyframes confetti {
+  from { transform: translate(-2vw, 0) rotate(0); }
+  to { transform: translate(2vw, 120vh) rotate(550deg); }
+}
+@keyframes rain {
+  from { transform: translate(10vw, 0) rotate(-30deg); }
+  to { transform: translate(-10vw, 120vh) rotate(-30deg); }
+}
+@keyframes cheer {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: translateY(-6%) rotate(5deg); }
+}
+@keyframes droop {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: translateY(4%) rotate(4deg); }
+}
+@keyframes drip {
+  0% { opacity: 0; }
+  20%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(35px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shower { display: none; }
+}
