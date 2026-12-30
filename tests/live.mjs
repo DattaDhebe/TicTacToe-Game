@@ -36,6 +36,15 @@ for (const script of ['engine', 'game', 'online']) {
 }
 console.log('The lobby and scripts are available to visitors without a login.');
 
+for (const stat of ['online', 'waiting']) {
+  const badge = await request('/api/badge?stat=' + stat);
+  assert.match(badge.headers.get('content-type'), /^image\/svg\+xml/i);
+  assert.match(badge.headers.get('cache-control'), /no-cache/);
+  const label = stat === 'online' ? 'Players online' : 'Waiting for random match';
+  assert.match(await badge.text(), new RegExp('<title>' + label + ': [0-9]+</title>'));
+}
+console.log('Both public README badges serve current player counts.');
+
 // The client can fall back to a beep, so check that each real clip is deployed.
 for (const result of ['win', 'loss', 'draw']) {
   const clip = await request('/sounds/' + result + '.mp3');

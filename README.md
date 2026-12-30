@@ -1,5 +1,8 @@
 # Tic Tac Toe
 
+[![Players online](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/api/badge?stat=online)](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)
+[![Waiting for a random match](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/api/badge?stat=waiting)](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)
+
 [![Game tests](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/test.yml)
 [![Online game](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/online.yml/badge.svg?branch=master)](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/online.yml)
 
@@ -21,7 +24,7 @@ Click any animation to play. Turn on the speaker in the game to hear each result
 
 ## Play online
 
-The counters below the title update about every 2.5 seconds while the game is visible.
+The badges above show a snapshot when GitHub loads the images. GitHub can cache them. Click either badge to see the counters in the lobby, which update about every 2.5 seconds while the game is visible. Viewing this README doesn't add you to either count.
 
 - **Online** counts active multiplayer tabs, including yours, across the lobby, private rooms and random matches. If someone disconnects, their session expires after 25 seconds without a heartbeat.
 - **In random queue** counts only people looking for a random opponent, including you while you search. It usually shows zero or one because the next player starts a match immediately. Private invites never enter this queue.
@@ -141,6 +144,8 @@ GitHub Pages serves the offline game and links to a separate [multiplayer servic
 The multiplayer host serves the files from `docs/` at its root with `data-rooms="true"` on the HTML element. It routes same-origin `POST /api/room` requests to `handleRoom(request, db)` with a Cloudflare D1 database initialized from [server/schema.sql](server/schema.sql). Deploy the matching client and server together. Update the Online link and live test URL if you host your own copy.
 
 If upgrading an existing rooms-only database, apply just the `presence` table and `presence_expiry` index from the schema before deploying. The `presence` action uses a separate anonymous tab key. The server stores its digest and expiry, and returns only the two counts. Reloading a tab with session storage enabled keeps the count stable.
+
+Serve `GET` and `HEAD` on `/api/badge?stat=online` and `/api/badge?stat=waiting` with [handleBadge](server/badges.mjs). The SVG badges use the same read-only count query as the lobby. They never create players or keep sessions alive. Point both badge images at your own service if you fork the game.
 
 The server checks each move and room revision before writing. The foreground game polls about once per second and backs off after network errors. The invitation contains the room code. Each tab keeps its own player key in session storage when available. Room records hold nicknames or aliases, player key digests, board state, scores, rematch votes and activity times. Expired rooms stop accepting requests and are removed in batches as new rooms are created.
 

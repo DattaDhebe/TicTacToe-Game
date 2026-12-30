@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { handleRoom } from './rooms.mjs';
+import { handleBadge } from './badges.mjs';
 
 const types = { js: 'text/javascript', css: 'text/css', woff: 'font/woff', svg: 'image/svg+xml', mp3: 'audio/mpeg' };
 const readAsset = path => readFile(new URL('../docs' + path, import.meta.url));
@@ -60,6 +61,11 @@ export async function startLocal({ port = 0, testHandler, onError = console.erro
         return;
       }
       if (req.method === 'GET' || req.method === 'HEAD') {
+        if (path === '/api/badge') {
+          const reply = await handleBadge(new Request(url, { method: req.method }), db);
+          res.writeHead(reply.status, Object.fromEntries(reply.headers)).end(await reply.text());
+          return;
+        }
         if (path === '/' || path === '/index.html') {
           const html = (await readAsset('/index.html')).toString();
           return res.writeHead(200, { 'Content-Type': 'text/html' })

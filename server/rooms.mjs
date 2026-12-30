@@ -55,6 +55,15 @@ const randomRooms = `FROM rooms WHERE expires > ? AND json_extract(data, '$.rand
 const ownSeat = `(json_extract(data, '$.seats.X.id') = ? OR json_extract(data, '$.seats.O.id') = ?)`;
 const waiting = `json_extract(data, '$.seats.O') IS NULL`;
 
+// The badge endpoint can read this snapshot without registering a visitor.
+export function playerCounts(db, now) {
+  // Use the expiry index to inspect only the short lifetime of unmatched seats.
+  return db.prepare(`SELECT
+    (SELECT COUNT(*) FROM presence WHERE expires > ?) AS online,
+    (SELECT COUNT(*) ${randomRooms} AND expires <= ? AND ${waiting}) AS waiting`)
+    .bind(now, now, now + ONLINE);
+}
+
 // One anonymous heartbeat covers the lobby, queue and board. A room can
 // survive for two hours, so counting occupied seats would include absent players.
 async function presence(db, id, now) {
@@ -65,11 +74,7 @@ async function presence(db, id, now) {
     db.prepare(`INSERT INTO presence (id, expires) VALUES (?, ?)
       ON CONFLICT(id) DO UPDATE SET expires = excluded.expires
       WHERE presence.expires <= ?`).bind(id, expires, expires - HEARTBEAT),
-    // Restrict the indexed scan to the short lifetime of an unmatched seat.
-    db.prepare(`SELECT
-      (SELECT COUNT(*) FROM presence WHERE expires > ?) AS online,
-      (SELECT COUNT(*) ${randomRooms} AND expires <= ? AND ${waiting}) AS waiting`)
-      .bind(now, now, expires),
+    playerCounts(db, now),
   ]);
   return reply(counts.results[0]);
 }
