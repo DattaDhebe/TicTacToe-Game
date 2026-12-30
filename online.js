@@ -36,8 +36,8 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
   remember('dhebe:presence', visitor);
   let countTimer, countRequest;
 
-  // This anonymous identifier is created only when entering a game. Never use
-  // a seat token, nickname or address to identify a returning browser.
+  // Entering a game or opening Top 10 creates a persistent browser profile.
+  // Neither a room nickname nor a seat token identifies a returning player.
   let temporaryKey;
   function playerKey() {
     try {
@@ -103,6 +103,8 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
       if (current === countRequest) countTimer = setTimeout(refreshCounts, delay);
     }
   }
+
+  if (typeof startLeaderboard === 'function') startLeaderboard(playerKey);
 
   const searching = state => state?.random && state.players.O === null;
 
