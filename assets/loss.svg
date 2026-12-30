@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 400" width="420" height="400" color="#211e36">
+<title>You lost! Better luck next round!</title>
+<style>
+.tear { animation: drip 1.05s ease-in infinite; }
+.tear:last-child { animation-delay: -.53s; }
+.face { transform-origin: 120px 120px; animation: droop 1.25s ease-in-out infinite; }
+@keyframes droop {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: translateY(4%) rotate(4deg); }
+}
+@keyframes drip {
+  0% { opacity: 0; }
+  20%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(35px); }
+}
+.fall { animation: fall 1.3s linear infinite; }
+@keyframes fall { to { transform: translateY(400px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs>
+<symbol id="star" viewBox="0 0 50 50">
+      <path d="m25 3 6 14 16 2-12 11 3 16-13-8-14 8 4-16L3 19l16-2Z" fill="#ffda57" stroke-width="3.5"/>
+    </symbol>
+<symbol id="spark" viewBox="0 0 42 50">
+      <path d="M21 3Q25 23 39 25 24 28 21 47 17 28 3 25 17 22 21 3Z" fill="#fffdf6" stroke-width="3"/>
+    </symbol>
+<radialGradient id="sky" cy="43%" r="69%">
+  <stop offset=".18" stop-color="#e6f5ff"/><stop offset="1" stop-color="#9294e9"/>
+</radialGradient>
+<rect id="card" x="3" y="3" width="414" height="394" rx="32"/>
+<clipPath id="window"><use href="#card"/></clipPath>
+<g id="drops">
+<g transform="translate(14 10) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(171 83) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(328 156) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(94 229) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(251 302) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(17 375) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(174 68) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(331 141) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(97 214) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(254 287) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(20 360) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(177 53) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(334 126) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(100 199) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(257 272) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(23 345) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(180 38) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(337 111) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(103 184) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(260 257) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(26 330) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(183 23) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(340 96) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(106 169) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(263 242) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(29 315) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(186 388) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+<g transform="translate(343 81) rotate(24)"><path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/></g>
+</g>
+</defs>
+<g clip-path="url(#window)" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <use href="#card" fill="url(#sky)" stroke="none"/>
+  <g class="fall" opacity=".8"><use href="#drops" y="-400"/><use href="#drops"/></g>
+  <svg x="90" y="22" width="240" height="240" viewBox="0 0 240 240" overflow="visible">
+    <g class="face">
+<circle cx="120" cy="137" r="91" fill="#748bea" stroke-width="6"/>
+  <circle cx="120" cy="132" r="90" fill="#a5d6ff" stroke-width="6"/>
+  <path d="M52 103q10-26 37-36m13-4 4-1" stroke="#eaf9ff" stroke-width="8"/>
+  <path d="M59 105q22 0 36-21m50 0q14 21 36 21" stroke-width="7"/>
+  <g fill="currentColor" stroke="none">
+    <ellipse cx="81" cy="134" rx="16" ry="20"/>
+    <ellipse cx="159" cy="134" rx="16" ry="20"/>
+    <path stroke="#fff" stroke-width="11" d="M77 127h1m77 0h1"/>
+  </g>
+  <path d="M91 184q29-34 58 0" stroke-width="8"/>
+  <g class="tear" fill="#58cbff" stroke-width="4">
+    <path d="M62 147c-3 13-17 23-17 34a17 17 0 0 0 34 0c0-11-14-21-17-34Z"/>
+    <path d="m54 179 1 5" stroke="white" stroke-width="5"/>
+  </g>
+  <g class="tear" fill="#58cbff" stroke-width="4">
+    <path d="M178 147c-3 13-17 23-17 34a17 17 0 0 0 34 0c0-11-14-21-17-34Z"/>
+    <path d="m170 179 1 5" stroke="white" stroke-width="5"/>
+  </g>
+    </g>
+  </svg>
+  <g text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" fill="#fffdf6">
+    <text x="210" y="311" font-size="54" letter-spacing="-1.5" stroke-width="9" paint-order="stroke" transform="rotate(-2 210 300)">You lost!</text>
+    <g transform="rotate(2 210 355)" stroke="none">
+      <rect x="35" y="332" width="350" height="46" rx="14" fill="currentColor"/>
+      <text x="210" y="364" font-size="26">Better luck next round!</text>
+    </g>
+  </g>
+</g>
+<use href="#card" fill="none" stroke="currentColor" stroke-width="6"/>
+</svg>

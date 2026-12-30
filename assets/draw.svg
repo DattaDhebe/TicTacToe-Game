@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 400" width="420" height="400" color="#211e36">
+<title>It's a draw! The cat stole the trophy!</title>
+<style>
+.cat-hop { animation: pounce .42s ease-out, shimmy .65s .42s ease-in-out infinite; transform-origin: 160px 230px; }
+.cat-head { animation: nod .65s .42s ease-in-out infinite; transform-origin: 160px 150px; }
+.cat-tail { animation: flick .42s ease-in-out alternate infinite; transform-origin: 220px 224px; }
+.cat-prize { animation: grab .55s ease-out; transform-origin: 160px 190px; }
+.glint { transform-box: fill-box; transform-origin: center; animation: glint .8s ease-in-out infinite; }
+.glint:last-child { animation-delay: -.4s; }
+@keyframes pounce {
+  0% { transform: translate(-90px, 44px) rotate(-17deg) scale(.5); }
+  62% { transform: translateY(-12px) rotate(5deg); }
+  84% { transform: scale(1.05, .94); }
+}
+@keyframes grab {
+  0%, 28% { transform: translateX(132px) rotate(32deg); }
+  72% { transform: translate(-12px, -4px) rotate(-9deg); }
+}
+@keyframes shimmy {
+  25% { transform: rotate(-4deg) translateY(-5px); }
+  75% { transform: rotate(4deg) translateY(-5px); }
+}
+@keyframes nod { 50% { transform: rotate(-7deg); } }
+@keyframes flick { to { transform: rotate(-21deg); } }
+@keyframes glint { 50% { transform: scale(.48) rotate(25deg); } }
+.fall { animation: fall 3.2s linear infinite; }
+@keyframes fall { to { transform: translateY(400px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs>
+<symbol id="star" viewBox="0 0 50 50">
+      <path d="m25 3 6 14 16 2-12 11 3 16-13-8-14 8 4-16L3 19l16-2Z" fill="#ffda57" stroke-width="3.5"/>
+    </symbol>
+<symbol id="spark" viewBox="0 0 42 50">
+      <path d="M21 3Q25 23 39 25 24 28 21 47 17 28 3 25 17 22 21 3Z" fill="#fffdf6" stroke-width="3"/>
+    </symbol>
+<radialGradient id="sky" cy="43%" r="69%">
+  <stop offset=".18" stop-color="#ffffe5"/><stop offset="1" stop-color="#77ebcf"/>
+</radialGradient>
+<rect id="card" x="3" y="3" width="414" height="394" rx="32"/>
+<clipPath id="window"><use href="#card"/></clipPath>
+<g id="drops">
+<g transform="translate(14 10) rotate(0)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(171 83) rotate(53)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(328 156) rotate(106)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(94 229) rotate(159)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(251 302) rotate(212)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(17 375) rotate(265)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(174 68) rotate(318)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(331 141) rotate(371)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(97 214) rotate(424)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(254 287) rotate(477)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(20 360) rotate(530)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(177 53) rotate(583)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(334 126) rotate(636)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(100 199) rotate(689)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(257 272) rotate(742)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(23 345) rotate(795)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(180 38) rotate(848)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(337 111) rotate(901)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(103 184) rotate(954)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(260 257) rotate(1007)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(26 330) rotate(1060)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(183 23) rotate(1113)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(340 96) rotate(1166)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(106 169) rotate(1219)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(263 242) rotate(1272)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(29 315) rotate(1325)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(186 388) rotate(1378)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(343 81) rotate(1431)"><circle r="8" stroke="#4a6bc6"/></g>
+</g>
+</defs>
+<g clip-path="url(#window)" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <use href="#card" fill="url(#sky)" stroke="none"/>
+  <g class="fall" opacity=".8"><use href="#drops" y="-400"/><use href="#drops"/></g>
+  <svg x="50" y="10" width="320" height="264" viewBox="0 0 320 264" overflow="visible">
+    <g class="face">
+<ellipse cx="166" cy="244" rx="105" ry="11" fill="#296e7c" stroke="none" opacity=".23"/>
+  <g class="cat-hop" stroke-width="5">
+    <g class="cat-tail">
+      <path fill="#ff9a4d" d="M206 207q47 13 56-33 4-23 22-23c33 0 17 52-10 70q-33 23-75 9Z"/>
+      <path d="M258 185q12-4 30 10m-41 5q12 0 20 14" stroke="#d76935" stroke-width="8"/>
+    </g>
+    <path fill="#ffac51" d="M95 147q-32 41-7 81 56 31 143 0 22-42-9-81Z"/>
+    <g class="cat-head">
+      <path fill="#ffb553" d="M61 79 54 21q-1-13 12-8l60 30q33-9 68 0l60-30q13-5 12 8l-7 58q29 50-16 78c-34 21-132 21-166 0Q32 129 61 79Z"/>
+      <path fill="#ff8a95" stroke-width="4" d="m74 63-4-30 31 16ZM246 63l4-30-31 16Z"/>
+      <path fill="#d86b32" stroke="none" d="M132 44q4 31 15 26l-4-29m7-1q8 52 19 0m8 1-4 29q11 5 15-26M58 96l24 5-25 6m206-11-25 5 25 6"/>
+      <path d="m76 117-43-7m45 20-39 10m205-23 43-7m-45 20 39 10" stroke-width="4"/>
+      <ellipse cx="99" cy="126" rx="15" ry="8" fill="#ff806c" stroke="none"/>
+      <ellipse cx="221" cy="126" rx="15" ry="8" fill="#ff806c" stroke="none"/>
+      <ellipse cx="116" cy="99" rx="16" ry="19" fill="currentColor"/>
+      <circle cx="121" cy="93" r="6" fill="white" stroke="none"/>
+      <path class="wink" d="m218 88-25 14 25 5" stroke-width="9"/>
+      <path fill="#fff1d0" stroke="none" d="M117 132q4-23 43-21 39-2 43 21t-43 26q-47-2-43-26Z"/>
+      <path fill="#ff718a" d="M148 128q-1 22 12 22t12-22" stroke-width="4"/>
+      <path d="M137 124q7 13 23-1 16 14 23 1" fill="#fff1d0"/>
+      <path d="M150 115q10-4 20 0l-10 9Z" fill="currentColor"/>
+    </g>
+    <g class="cat-prize">
+      <path d="M124 166H94q-2 42 46 40m56-40h30q2 42-46 40" stroke-width="13"/>
+      <path d="M124 166H94q-2 42 46 40m56-40h30q2 42-46 40" stroke="#ffcb42" stroke-width="5"/>
+      <path fill="#ffca37" d="M115 160h90q-3 49-38 54v13h15q6 0 6 11h-56q0-11 6-11h15v-13q-35-5-38-54Z"/>
+      <rect x="109" y="154" width="102" height="12" rx="6" fill="#fff091"/>
+      <path d="M127 175q1 9 6 15" stroke="#fff6b6" stroke-width="6"/>
+      <use href="#star" x="143" y="170" width="34" height="34"/>
+      <path fill="#fff1d0" d="M82 183q15-22 32-5t-7 28q-30 9-25-23Zm156 0q-15-22-32-5t7 28q30 9 25-23Z"/>
+      <path d="m101 190 4-6m4 13 5-5m105-2-4-6m-4 13-5-5" stroke-width="3"/>
+    </g>
+  </g>
+  <use class="glint" href="#spark" x="8" y="46" width="37" height="46"/>
+  <use class="glint" href="#spark" x="272" y="35" width="40" height="50"/>
+    </g>
+  </svg>
+  <g text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" fill="#fffdf6">
+    <text x="210" y="311" font-size="54" letter-spacing="-1.5" stroke-width="9" paint-order="stroke" transform="rotate(-2 210 300)">It's a draw!</text>
+    <g transform="rotate(2 210 355)" stroke="none">
+      <rect x="35" y="332" width="350" height="46" rx="14" fill="currentColor"/>
+      <text x="210" y="364" font-size="26">The cat stole the trophy!</text>
+    </g>
+  </g>
+</g>
+<use href="#card" fill="none" stroke="currentColor" stroke-width="6"/>
+</svg>

@@ -9,6 +9,16 @@ Invite a friend to play on another phone or computer. All you need is a browser 
 
 [![Tic Tac Toe game preview. Coral X beats mint O on the diagonal from square 1 to 9. Click to play.](assets/gameplay.svg)](https://dattadhebe.github.io/TicTacToe-Game/)
 
+### Win, lose or draw
+
+<p align="center">
+  <a href="https://dattadhebe.github.io/TicTacToe-Game/"><img width="32%" src="assets/win.svg" alt="Win! A crowned smile bounces in a shower of confetti."></a>
+  <a href="https://dattadhebe.github.io/TicTacToe-Game/"><img width="32%" src="assets/loss.svg" alt="Loss. A sad face sheds tears in the rain."></a>
+  <a href="https://dattadhebe.github.io/TicTacToe-Game/"><img width="32%" src="assets/draw.svg" alt="Draw! A winking cat steals the trophy and dances."></a>
+</p>
+
+Click any animation to play. Turn on the speaker in the game to hear each result.
+
 ## Play online
 
 1. Open [the lobby](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/) or choose **Online** in the browser game. Enter a nickname and select **Create room**.
@@ -75,11 +85,13 @@ In solo play, press **Enter** for the coin toss. The winner takes X and goes fir
 | [docs/online.js](docs/online.js) · [online.css](docs/online.css) | Lobby, invites, reconnects, presence and shared scores |
 | [server/rooms.mjs](server/rooms.mjs) · [schema.sql](server/schema.sql) | Room API, turn validation, storage and expiry |
 | [docs/engine.js](docs/engine.js) | Win detection, move selection and minimax search |
-| [docs/art/](docs/art/) · [assets/gameplay.svg](assets/gameplay.svg) | Original vector characters, title and animated README preview |
+| [docs/art/](docs/art/) · [assets/](assets/) | Original vector characters, title and animated README previews |
 | [docs/reaction.css](docs/reaction.css) · [docs/sounds/](docs/sounds/) | Full-screen reactions and three bundled sound effects |
 | [tests/](tests/) | Terminal, strategy and browser regression tests |
 
 The browser game uses plain HTML, CSS and JavaScript. Its bundled [Nunito Bold](docs/fonts/) subset is distributed under the [SIL Open Font License](docs/fonts/OFL.txt).
+
+After editing the reaction artwork or animations, run `node scripts/previews.mjs` to rebuild the three README previews from the game.
 
 ### Run a room locally
 

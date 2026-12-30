@@ -23,7 +23,25 @@
     });
   }
 
+  async function checkReadmePreviews() {
+    const readme = await (await fetch('../README.md')).text();
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    for (const name of ['win', 'loss', 'draw']) {
+      const path = 'assets/' + name + '.svg';
+      assert(readme.includes(path), 'README references ' + path);
+      const image = new Image();
+      image.src = '../' + path;
+      await image.decode();
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      assert(pixels.some((value, index) => index % 4 === 3 && value > 0), path + ' paints visible pixels');
+    }
+  }
+
   async function run() {
+    await checkReadmePreviews();
     const doc = frame.contentDocument;
     const id = name => doc.getElementById(name);
     const cells = Array.from(doc.querySelectorAll('.cell'));

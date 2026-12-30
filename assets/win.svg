@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 400" width="420" height="400" color="#211e36">
+<title>Congratulations! You win!</title>
+<style>
+.face { transform-origin: 120px 120px; animation: cheer .79s ease-in-out infinite; }
+@keyframes cheer {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: translateY(-6%) rotate(5deg); }
+}
+.fall { animation: fall 3.2s linear infinite; }
+@keyframes fall { to { transform: translateY(400px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs>
+<symbol id="star" viewBox="0 0 50 50">
+      <path d="m25 3 6 14 16 2-12 11 3 16-13-8-14 8 4-16L3 19l16-2Z" fill="#ffda57" stroke-width="3.5"/>
+    </symbol>
+<symbol id="spark" viewBox="0 0 42 50">
+      <path d="M21 3Q25 23 39 25 24 28 21 47 17 28 3 25 17 22 21 3Z" fill="#fffdf6" stroke-width="3"/>
+    </symbol>
+<radialGradient id="sky" cy="43%" r="69%">
+  <stop offset=".18" stop-color="#fff9d7"/><stop offset="1" stop-color="#ffbd42"/>
+</radialGradient>
+<rect id="card" x="3" y="3" width="414" height="394" rx="32"/>
+<clipPath id="window"><use href="#card"/></clipPath>
+<g id="drops">
+<g transform="translate(14 10) rotate(0)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#ff726b" stroke-width="2"/></g>
+<g transform="translate(171 83) rotate(53)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#69e4c6" stroke-width="2"/></g>
+<g transform="translate(328 156) rotate(106)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#9e8bff" stroke-width="2"/></g>
+<g transform="translate(94 229) rotate(159)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#fffdf6" stroke-width="2"/></g>
+<g transform="translate(251 302) rotate(212)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#ff726b" stroke-width="2"/></g>
+<g transform="translate(17 375) rotate(265)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#69e4c6" stroke-width="2"/></g>
+<g transform="translate(174 68) rotate(318)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#9e8bff" stroke-width="2"/></g>
+<g transform="translate(331 141) rotate(371)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#fffdf6" stroke-width="2"/></g>
+<g transform="translate(97 214) rotate(424)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#ff726b" stroke-width="2"/></g>
+<g transform="translate(254 287) rotate(477)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#69e4c6" stroke-width="2"/></g>
+<g transform="translate(20 360) rotate(530)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#9e8bff" stroke-width="2"/></g>
+<g transform="translate(177 53) rotate(583)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#fffdf6" stroke-width="2"/></g>
+<g transform="translate(334 126) rotate(636)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#ff726b" stroke-width="2"/></g>
+<g transform="translate(100 199) rotate(689)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#69e4c6" stroke-width="2"/></g>
+<g transform="translate(257 272) rotate(742)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#9e8bff" stroke-width="2"/></g>
+<g transform="translate(23 345) rotate(795)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#fffdf6" stroke-width="2"/></g>
+<g transform="translate(180 38) rotate(848)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#ff726b" stroke-width="2"/></g>
+<g transform="translate(337 111) rotate(901)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#69e4c6" stroke-width="2"/></g>
+<g transform="translate(103 184) rotate(954)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#9e8bff" stroke-width="2"/></g>
+<g transform="translate(260 257) rotate(1007)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#fffdf6" stroke-width="2"/></g>
+<g transform="translate(26 330) rotate(1060)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#ff726b" stroke-width="2"/></g>
+<g transform="translate(183 23) rotate(1113)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#69e4c6" stroke-width="2"/></g>
+<g transform="translate(340 96) rotate(1166)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#9e8bff" stroke-width="2"/></g>
+<g transform="translate(106 169) rotate(1219)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#fffdf6" stroke-width="2"/></g>
+<g transform="translate(263 242) rotate(1272)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#ff726b" stroke-width="2"/></g>
+<g transform="translate(29 315) rotate(1325)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#69e4c6" stroke-width="2"/></g>
+<g transform="translate(186 388) rotate(1378)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#9e8bff" stroke-width="2"/></g>
+<g transform="translate(343 81) rotate(1431)"><rect x="-5" y="-9" width="10" height="18" rx="2" fill="#fffdf6" stroke-width="2"/></g>
+</g>
+</defs>
+<g clip-path="url(#window)" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <use href="#card" fill="url(#sky)" stroke="none"/>
+  <g class="fall" opacity=".8"><use href="#drops" y="-400"/><use href="#drops"/></g>
+  <svg x="90" y="22" width="240" height="240" viewBox="0 0 240 240" overflow="visible">
+    <g class="face">
+<circle cx="120" cy="137" r="91" fill="#ff9639" stroke-width="6"/>
+  <circle cx="120" cy="132" r="90" fill="#ffdc47" stroke-width="6"/>
+  <path d="M52 103q10-26 37-36m13-4 4-1" stroke="#fff6b1" stroke-width="8"/>
+  <g fill="#ff8970" stroke="none">
+    <ellipse cx="61" cy="145" rx="17" ry="10"/>
+    <ellipse cx="179" cy="145" rx="17" ry="10"/>
+  </g>
+  <path d="M66 126q15-37 32-4m44 0q17-33 32 4" stroke-width="9"/>
+  <path d="M75 147q45 10 90 0c-6 67-84 67-90 0Z" fill="currentColor" stroke-width="5"/>
+  <path d="M79 151q41 9 82 0l-4 11q-37 8-74 0Z" fill="#fffdf6" stroke="none"/>
+  <path d="M96 184q22-21 48 0-24 19-48 0Z" fill="#ff7581" stroke="none"/>
+  <g transform="rotate(-9 113 39)" stroke-width="5">
+    <path d="M72 57 62 18l28 15 20-26 20 26 28-15-10 39Z" fill="#ffad27"/>
+    <rect x="70" y="47" width="80" height="14" rx="7" fill="#ffef83"/>
+    <path d="m110 22 10 11-10 11-10-11Z" fill="#ff7581" stroke-width="3"/>
+  </g>
+  <use href="#spark" x="191" y="33" width="40" height="47"/>
+  <use href="#spark" x="5" y="152" width="32" height="38"/>
+    </g>
+  </svg>
+  <g text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" fill="#fffdf6">
+    <text x="210" y="311" font-size="42" letter-spacing="-1.5" stroke-width="9" paint-order="stroke" transform="rotate(-2 210 300)">Congratulations!</text>
+    <g transform="rotate(2 210 355)" stroke="none">
+      <rect x="129" y="332" width="162" height="46" rx="14" fill="currentColor"/>
+      <text x="210" y="364" font-size="26">You win!</text>
+    </g>
+  </g>
+</g>
+<use href="#card" fill="none" stroke="currentColor" stroke-width="6"/>
+</svg>
