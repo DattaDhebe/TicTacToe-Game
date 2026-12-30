@@ -29,9 +29,14 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
     if (node.textContent !== String(value)) node.textContent = value;
   }
 
-  function showRoom(playing) {
-    id('lobby').hidden = playing;
-    id('offline-link').hidden = playing;
+  const searching = state => state?.random && state.players.O === null;
+
+  function showView(state) {
+    const playing = !!state && !searching(state);
+    id('lobby').hidden = !!state;
+    id('offline-link').hidden = !!state;
+    id('searching').hidden = !searching(state);
+    id('invite-tools').hidden = !!state?.random;
     for (const key of ['online-panel', 'room-actions', 'stage']) id(key).hidden = !playing;
     document.querySelector('.tally').hidden = !playing;
     id('round-number').hidden = !playing;
@@ -40,12 +45,14 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
 
   function inviteView(code, error = '') {
     codeField.value = code;
+    id('random-options').hidden = !!code;
     id('create-options').hidden = !!code;
     id('other-room').hidden = !code;
     setText(id('lobby-title'), code ? 'Join a friend' : 'Play online');
+    setText(id('code-label'), code ? 'Room code' : 'Or join with a room code');
     setText(lobbyError, error);
     lobbyError.hidden = !error;
-    showRoom(false);
+    showView(null);
   }
 
   function roomUrl() {
@@ -54,6 +61,11 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
 
   function render() {
     if (!room) return;
+    if (searching(room)) {
+      setText(id('search-title'), failures ? 'Reconnecting…' : 'Finding a player…');
+      id('cancel-search').disabled = busy;
+      return;
+    }
     const { you, players, scores, board, round, ready, opponentOnline, code } = room;
     const other = you === 'X' ? 'O' : 'X';
     const end = TicTacToe.result(board);
@@ -63,7 +75,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
 
     for (const mark of ['X', 'O']) {
       const side = mark.toLowerCase();
-      const label = players[mark] || 'Waiting…';
+      const label = room.random && mark === you ? 'You' : players[mark] || 'Waiting…';
       setText(id(side + '-name'), label);
       id(side + '-name').title = label;
       setText(id(side + '-score'), scores[mark]);
@@ -85,7 +97,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
     else if (!opponentOnline) info += 'Opponent disconnected. Waiting for them to return.';
     else if (end && ready[you]) info += 'Waiting for a rematch';
     else if (end && ready[other]) info += 'Rematch requested';
-    else info += 'Both players connected';
+    else info += room.random ? 'Random match with ' + players[other] : 'Both players connected';
     setText(id('connection'), info);
     rematch.hidden = !end;
     rematch.disabled = busy || !!failures || ready[you];
@@ -138,6 +150,8 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
       if (response.status >= 500 || response.status === 429) throw new Error('Connection lost');
       if (!response.ok) {
         if (response.status === 404 || response.status === 403) {
+          if (searching(room)) return returnToLobby(action === 'leave' ? '' : 'Search ended. Try again when you’re ready.');
+          if (room?.random) return returnToLobby('Match ended. You can find another player.');
           return returnToLobby(state.error || 'That room is unavailable.');
         }
         if (!room) {
@@ -155,8 +169,12 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
         seat.code = state.code;
         remember(sessionKey(state.code), seat.token);
         history.replaceState(null, '', '#room=' + state.code);
-        showRoom(true);
+        showView(state);
       } else if (room.revision !== state.revision) {
+        if (searching(room) && !searching(state)) {
+          showView(state);
+          setText(id('announcement'), 'Match found. You’re ' + state.you + '.');
+        }
         if (room.round !== state.round) closeReaction();
         const index = state.board.findIndex((value, i) => value && !room.board[i]);
         if (index !== -1) {
@@ -172,6 +190,10 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
       room = state;
     } catch {
       if (controller !== current) return;
+      if (action === 'leave' && searching(room)) {
+        // Stop the heartbeat even if the cancellation could not reach the server.
+        return returnToLobby('Connection lost. Your search will expire within 25 seconds.');
+      }
       if (room || action === 'sync') {
         failures++;
         delay = Math.min(12000, 800 * 2 ** Math.min(failures, 4));
@@ -194,6 +216,11 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
     }
   }
 
+  function newToken() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)),
+      n => n.toString(16).padStart(2, '0')).join('');
+  }
+
   function enter(create) {
     if (busy || !nickname.reportValidity()) return;
     const name = nickname.value.trim();
@@ -208,9 +235,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
     remember('dhebe:nickname', name);
     // Reuse a pending seat if the join succeeded but its first response was lost.
     const prior = code && (read(sessionKey(code)) || (seat?.code === code && seat.token));
-    const token = prior || Array.from(crypto.getRandomValues(new Uint8Array(32)),
-      n => n.toString(16).padStart(2, '0')).join('');
-    seat = { code, token };
+    seat = { code, token: prior || newToken() };
     failures = 0;
     request(create ? 'create' : 'join', { name });
   }
@@ -234,6 +259,15 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
     if (input.hidden) feedbackTimer = setTimeout(() => { id('copy-result').hidden = true; }, 2400);
   }
 
+  id('random-play').onclick = () => {
+    if (busy || room) return;
+    lobbyError.hidden = true;
+    // A retry can reclaim a match if the initial response was lost.
+    if (!seat || seat.code !== undefined) seat = { token: newToken() };
+    failures = 0;
+    request('random');
+  };
+  id('cancel-search').onclick = () => request('leave');
   id('create-room').onclick = () => enter(true);
   nickname.onkeydown = event => {
     if (event.key !== 'Enter' || event.isComposing) return;
