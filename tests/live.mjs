@@ -25,12 +25,21 @@ async function play(token, action, values = {}) {
 
 const html = await (await request('/')).text();
 assert.ok(html.includes('data-rooms="true"') && html.includes('id="create-room"'), 'Online lobby is missing');
+assert.ok(html.includes('id="draw-cat"'), 'Draw animation is missing');
 for (const script of ['engine', 'game', 'online']) {
   const response = await request('/' + script + '.js');
   assert.match(response.headers.get('content-type'), /javascript/);
   await response.text();
 }
 console.log('The lobby and scripts are available to visitors without a login.');
+
+// The client can fall back to a beep, so check that each real clip is deployed.
+for (const result of ['win', 'loss', 'draw']) {
+  const clip = await request('/sounds/' + result + '.mp3');
+  assert.match(clip.headers.get('content-type'), /^audio\/(mpeg|mp3)/i);
+  assert.ok((await clip.arrayBuffer()).byteLength > 0, 'Empty ' + result + ' sound');
+}
+console.log('The draw animation and all three sound effects are available.');
 
 try {
   const room = await play(host, 'create', { name: 'Test X' });
