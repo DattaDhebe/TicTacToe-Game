@@ -15,6 +15,17 @@
     method: 'POST', body: JSON.stringify({ player, ...data }),
   });
 
+  async function fits(...controls) {
+    const doc = frame.contentDocument;
+    await doc.fonts.ready;
+    for (const control of controls) {
+      const rect = id(control).getBoundingClientRect();
+      if (!rect.width || rect.left < 0 || rect.right > doc.documentElement.clientWidth + 1) {
+        throw new Error(control + ' does not fit at ' + frame.width + 'px');
+      }
+    }
+  }
+
   async function until(step, condition) {
     const deadline = Date.now() + 12000;
     while (!condition()) {
@@ -35,7 +46,13 @@
   }
 
   async function run() {
+    // Exercise the same match from a phone-sized guest view and a desktop host view.
+    if (invite) {
+      frame.width = 320;
+      frame.height = 568;
+    }
     await load(invite ? '/#room=' + invite : '/');
+    await fits('player-name', 'room-input', 'join-room');
     const name = id('player-name');
     name.value = invite ? 'Guest' : 'Host';
     name.dispatchEvent(new Event('input', { bubbles: true }));
@@ -43,11 +60,15 @@
       await until('Invite prefill', () => id('room-input').value === invite);
       id('join-room').click();
     } else {
-      id('create-room').click();
+      name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     }
     const code = () => id('room-code').textContent.trim();
     const inRoom = () => !id('online-panel').hidden && code().length === 10;
     await until('Room entry', () => inRoom() && (!invite || code() === invite));
+    await fits('board', 'copy-link', 'copy-code', 'leave-room');
+    if (!id('copy-code').getAttribute('aria-label').includes(code().split('').join(' '))) {
+      throw new Error('Room code missing from the accessible name');
+    }
     if (!invite) await report({ invite: code() });
 
     // Reload on the guest's second turn. The host cannot advance while O reconnects.
@@ -71,6 +92,7 @@
     const rematch = id('rematch');
     await until('Rematch offer', () => !rematch.hidden && !rematch.disabled &&
       (!invite || rematch.textContent.trim() === 'Accept rematch'));
+    await fits('rematch', 'leave-room');
     rematch.click();
     // By the time the host polls, the guest might have made the opening move.
     await until('Players swap marks', () => score('x') === 0 && score('o') === 1);

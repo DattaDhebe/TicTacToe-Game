@@ -1,12 +1,24 @@
 # Tic Tac Toe
 
 [![Game tests](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/test.yml)
+[![Online game](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/online.yml/badge.svg?branch=master)](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/online.yml)
 
-Play against the computer or share a screen with a friend. Run the HTML game in a modern browser or play the Bash version in a terminal. Both work offline after download.
+**[Play online with a friend](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)** · **[Play against the CPU or share a screen](https://dattadhebe.github.io/TicTacToe-Game/)** · [Terminal game](#play-in-a-terminal)
+
+Invite a friend to play on another phone or computer. All you need is a browser and a nickname. You can also [download the ZIP](https://github.com/DattaDhebe/TicTacToe-Game/archive/refs/heads/master.zip) to play offline.
 
 [![Tic Tac Toe game preview. Coral X beats mint O on the diagonal from square 1 to 9. Click to play.](assets/gameplay.svg)](https://dattadhebe.github.io/TicTacToe-Game/)
 
-**[Play in your browser](https://dattadhebe.github.io/TicTacToe-Game/)** · [Download ZIP](https://github.com/DattaDhebe/TicTacToe-Game/archive/refs/heads/master.zip) · [Terminal game](#play-in-a-terminal)
+## Play online
+
+1. Open [the lobby](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/) or choose **Online** in the browser game. Enter a nickname and select **Create room**.
+2. Choose **Copy link** and send the link privately. Your friend opens it, enters a nickname and selects **Join**. They can also type the 10-character code in the lobby.
+3. The host starts as X once the second player joins. Both screens show whose turn it is, the board and the score. Moves usually appear on the other screen within a second or two.
+4. After a win or draw, choose **Rematch**. When the other player accepts, you swap marks and keep your scores. **Leave room** ends the game and clears the scores for both players.
+
+**Keep the tab open.** The game reconnects after a network interruption. You can refresh the same tab if session storage is enabled. Closing the tab can lose your seat. If that happens, create a fresh room. Rooms expire after two hours without either player checking in.
+
+**Share the invite only with your opponent.** The first person with the code can claim the second seat. There is no public room list, spectator mode or account registration. Use a nickname you're comfortable sharing. Hints, undo and manual score resets are available in offline modes only.
 
 ## How to play
 
@@ -35,8 +47,9 @@ For offline play, extract the ZIP and open [docs/index.html](docs/index.html) fr
 | **Medium** | It wins if it can, blocks an immediate threat, then picks a random free square. |
 | **Hard** | It explores possible replies using [minimax](docs/engine.js). With perfect play from both sides, the game ends in a draw. |
 | **2 Players** | Player 1 takes X and Player 2 takes O on the same device. |
+| **Online** | Two people play on separate devices in an invite-only room. |
 
-You play X against the browser CPU. Each difficulty and local play have separate win and draw counts. The game saves those counts in browser storage when available. The current board resets on reload. No sign-in or remote score service is required.
+You play X against the browser CPU. Each difficulty and same-screen play have separate win and draw counts. Offline scores stay in browser storage when available, and the offline board resets on reload. Online scores belong to the room.
 
 ## Play in a terminal
 
@@ -57,24 +70,44 @@ In solo play, press **Enter** for the coin toss. The winner takes X and goes fir
 | [TicTacToe.sh](TicTacToe.sh) | Standalone terminal game, coin toss, input validation and replay |
 | [docs/index.html](docs/index.html) · [style.css](docs/style.css) | Board, dialogs, keyboard focus and responsive layout |
 | [docs/game.js](docs/game.js) | Turns, CPU timer, hints, undo, sound and score storage |
+| [docs/online.js](docs/online.js) · [online.css](docs/online.css) | Lobby, invites, reconnects, presence and shared scores |
+| [server/rooms.mjs](server/rooms.mjs) · [schema.sql](server/schema.sql) | Room API, turn validation, storage and expiry |
 | [docs/engine.js](docs/engine.js) | Win detection, move selection and minimax search |
 | [docs/art/](docs/art/) · [assets/gameplay.svg](assets/gameplay.svg) | Original vector characters, title and animated README preview |
 | [tests/](tests/) | Terminal, strategy and browser regression tests |
 
 The browser game uses plain HTML, CSS and JavaScript. Its bundled [Nunito Bold](docs/fonts/) subset is distributed under the [SIL Open Font License](docs/fonts/OFL.txt).
 
+### Run a room locally
+
+With Node.js 22.13 or later, run `node server/local.mjs` from the repository root. Open the printed address (usually http://127.0.0.1:8787/) in two separate browser profiles, then create a room in one and join from the other. The development server listens on your machine only. It stores rooms in memory and discards them on exit.
+
 ### Run the checks
 
-Use Bash and Node.js 22 for the first three checks. The browser test also needs Python 3 and Google Chrome. Set `CHROME_BIN` to use a different Chromium executable. No npm packages are needed.
+Use Bash and Node.js 22.13 or later. The browser checks also need Python 3 and Google Chrome. Set `CHROME_BIN` to use a different Chromium executable. No npm packages are needed.
 
 ```bash
 bash tests/terminal.sh
 node --check docs/game.js
-node --test tests/engine.test.js
+node --check docs/online.js
+node --test tests/*.test.*
 python3 tests/browser.py
+node tests/online.mjs
 ```
 
 The [test workflow](.github/workflows/test.yml) runs on pushes and pull requests. The strategy tests check every row, column and diagonal, distinguish last-move wins from draws, and explore every legal opponent reply against Hard playing either mark. The browser checks exercise five viewport sizes and play through wins, draws, hints, undo and resets in a temporary profile.
+
+The online tests simulate competing joins and moves. Two isolated Chrome profiles also play a match, refresh a player mid-round and accept a rematch against the local server.
+
+The **Online game** badge shows the latest [public game check](.github/workflows/online.yml). This separate check creates a temporary room on the deployed service, plays a round, starts a rematch and removes the room. Run it from GitHub Actions after each server deployment or use `node tests/live.mjs`.
+
+### Online hosting
+
+GitHub Pages serves the offline game and links to a separate [multiplayer service](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/). Updating Pages alone leaves the server unchanged.
+
+The multiplayer host serves the files from `docs/` at its root with `data-rooms="true"` on the HTML element. It routes same-origin `POST /api/room` requests to `handleRoom(request, db)` with a Cloudflare D1 database initialized from [server/schema.sql](server/schema.sql). Deploy the matching client and server together. Update the Online link and live test URL if you host your own copy.
+
+The server checks each move and room revision before writing. The foreground game polls about once per second and backs off after network errors. The invitation contains the room code. Each tab keeps its own player key in session storage when available. Room records hold nicknames, player key digests, board state, scores, rematch votes and activity times. Expired rooms stop accepting requests and are removed in batches as new rooms are created.
 
 ### GitHub Pages
 
