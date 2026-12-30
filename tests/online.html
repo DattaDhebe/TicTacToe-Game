@@ -45,6 +45,22 @@
     await fits('online-count', 'waiting-count');
   }
 
+  async function checkBadges(rounds) {
+    id('badges').click();
+    const dialog = id('badge-case');
+    if (!dialog.open || Number(id('badge-rounds').textContent) !== rounds) {
+      throw new Error('Expected exactly ' + rounds + ' completed rounds after sync');
+    }
+    await fits('badges', 'badge-case', 'badge-list', 'badge-close');
+    const earned = medal => id('badge-list').querySelector('[data-medal="' + medal + '"]').classList.contains('earned');
+    // Only the host won. Swapping marks or accepting a rematch cannot move a badge.
+    if (!earned('debut') || earned('crown') !== (player === 'host')) {
+      throw new Error('Incorrect personal badges for ' + player);
+    }
+    id('badge-close').click();
+    await until('Dismiss badge case', () => !dialog.open);
+  }
+
   function load(url) {
     return new Promise(resolve => {
       frame.onload = resolve;
@@ -121,6 +137,7 @@
     // Open a clean lobby in both profiles without either player's invite.
     await load('/index.html');
     await fits('random-play');
+    await checkBadges(2);
     await checkCounts('Lobby', 2, 0);
     await report({ checkpoint: 'lobby' });
     const search = () => {
@@ -224,6 +241,7 @@
     }
     await until('New round sync', () => count() === 1 && occupied(3));
     checkNoReplay();
+    await checkBadges(1);
 
     // Guest opened on 3 as X. Host plays O next, and the ninth move draws.
     for (const [i, square] of [2, 1, 5, 4, 6, 8, 7, 9].entries()) {
@@ -237,6 +255,7 @@
     await until('Scores after draw', () => count() === 0 && draws() === 1 &&
       score('x') === 1 && score('o') === 0 && id('x-name').textContent === 'Host');
     checkDrawNoReplay();
+    await checkBadges(2);
     await checkMatchmaking();
   }
   run().catch(error => report({ error: error.stack || error.message }));

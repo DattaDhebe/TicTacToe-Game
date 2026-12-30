@@ -29,7 +29,8 @@ assert.ok(html.includes('data-rooms="true"') && html.includes('id="create-room"'
 assert.ok(html.includes('id="random-play"') && html.includes('id="cancel-search"'), 'Random play is missing');
 assert.ok(html.includes('id="online-count"') && html.includes('id="waiting-count"'), 'Live counters are missing');
 assert.ok(html.includes('id="draw-cat"'), 'Draw animation is missing');
-for (const script of ['engine', 'game', 'online']) {
+assert.ok(html.includes('id="badge-case"'), 'Milestone collection is missing');
+for (const script of ['engine', 'game', 'online', 'milestones']) {
   const response = await request('/' + script + '.js');
   assert.match(response.headers.get('content-type'), /javascript/);
   await response.text();

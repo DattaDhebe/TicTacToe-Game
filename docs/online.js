@@ -222,7 +222,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
           const end = TicTacToe.result(state.board);
           setText(id('announcement'), state.board[index] + ' played square ' + (index + 1) + '.');
           // Polls, restored boards and rematch votes have no new move to announce.
-          if (end) showReaction(end.winner, state.you);
+          if (end) showReaction(end.winner, state.you, state);
           else effect(state.board[index] === 'X' ? 545 : 375);
         }
       }

@@ -22,6 +22,43 @@ Meet a random opponent or invite a friend to play on another phone or computer. 
 
 Click any animation to play. Turn on the speaker in the game to hear each result.
 
+## Milestone badges
+
+Open **Badges** in the game to see your collection, current streak and personal best. Each version has **10 badges** to earn. Try winning on the fifth move to get **High Five**, or hold the unbeaten Hard CPU to a draw for **Diamond Defense**.
+
+<p align="center">
+  <img src="docs/art/medal-debut.svg" width="11%" alt="Game On" title="Game On · Finish a round">
+  <img src="docs/art/medal-crown.svg" width="11%" alt="First Crown" title="First Crown · Win a round">
+  <img src="docs/art/medal-speed.svg" width="11%" alt="High Five" title="High Five · Win on the fifth move">
+  <img src="docs/art/medal-streak.svg" width="11%" alt="On Fire" title="On Fire · Win three in a row">
+  <img src="docs/art/medal-cat.svg" width="11%" alt="Cat Collector" title="Cat Collector · Draw three rounds">
+  <img src="docs/art/medal-regular.svg" width="11%" alt="Arcade Regular" title="Arcade Regular · Finish 10 rounds">
+  <img src="docs/art/medal-ace.svg" width="11%" alt="Arcade Ace" title="Arcade Ace · Win 25 rounds">
+</p>
+
+| [Online challenges](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/) | [CPU and same-screen challenges](https://dattadhebe.github.io/TicTacToe-Game/) |
+| --- | --- |
+| <img src="docs/art/medal-friend.svg" width="42" alt="" align="left"> **Friendly Rival**<br>Finish a private game. | <img src="docs/art/medal-local.svg" width="42" alt="" align="left"> **Couch Club**<br>Finish a shared-screen game. |
+| <img src="docs/art/medal-random.svg" width="42" alt="" align="left"> **Wild Card**<br>Finish a random match. | <img src="docs/art/medal-medium.svg" width="42" alt="" align="left"> **Bot Buster**<br>Beat the Medium CPU. |
+| <img src="docs/art/medal-encore.svg" width="42" alt="" align="left"> **Encore**<br>Finish a rematch. | <img src="docs/art/medal-hard.svg" width="42" alt="" align="left"> **Diamond Defense**<br>Draw against Hard. |
+
+<details>
+<summary>How to earn the seven badges common to both versions</summary>
+
+| Badge | Challenge |
+| --- | --- |
+| Game On | Finish your first round. |
+| First Crown | Win your first round. |
+| High Five | Win as X in five total moves. |
+| On Fire | Win three rounds in a row. |
+| Cat Collector | Finish three draws. |
+| Arcade Regular | Finish 10 rounds. |
+| Arcade Ace | Win 25 rounds. |
+
+</details>
+
+Progress starts with your next completed round and stays in this browser when storage is available. Online and offline collections are separate. Resetting scores keeps badges. Shared-screen play counts toward rounds and draws, and leaves personal wins and streaks unchanged.
+
 ## Play online
 
 The badges above show a snapshot when GitHub loads the images. GitHub can cache them. Click either badge to see the counters in the lobby, which update about every 2.5 seconds while the game is visible. Viewing this README doesn't add you to either count.
@@ -103,6 +140,8 @@ In solo play, press **Enter** for the coin toss. The winner takes X and goes fir
 | [TicTacToe.sh](TicTacToe.sh) | Standalone terminal game, coin toss, input validation and replay |
 | [docs/index.html](docs/index.html) · [style.css](docs/style.css) | Board, dialogs, keyboard focus and responsive layout |
 | [docs/game.js](docs/game.js) | Turns, CPU timer, hints, undo, sound and score storage |
+| [docs/milestones.js](docs/milestones.js) · [milestones.css](docs/milestones.css) | Personal challenge progress, unlocks and badge collections |
+| [server/badges.mjs](server/badges.mjs) | Public SVG badges for active players and the random queue |
 | [docs/online.js](docs/online.js) · [online.css](docs/online.css) | Lobby, matchmaking, invites, reconnects and shared scores |
 | [server/rooms.mjs](server/rooms.mjs) · [schema.sql](server/schema.sql) | Room API, turn validation, storage and expiry |
 | [docs/engine.js](docs/engine.js) | Win detection, move selection and minimax search |

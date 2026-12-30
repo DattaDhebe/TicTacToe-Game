@@ -22,6 +22,7 @@ function snapshot(code, revision, you, game, now) {
   const other = seats[opposite(you)];
   return reply({
     code, revision, you, scores, board, ready, round, random: game.random === true,
+    resultId: game.resultId,
     players: { X: seats.X.name, O: seats.O?.name ?? null },
     opponentOnline: !!other && now - other.seen < ONLINE,
   });
@@ -176,7 +177,11 @@ export async function handleRoom(request, db) {
       if (board[cell]) return error(409, 'That square is taken.');
       board[cell] = you;
       const outcome = result(board);
-      if (outcome) scores[outcome]++;
+      if (outcome) {
+        scores[outcome]++;
+        // Both tabs can recognize one result without saving an invite or seat key.
+        game.resultId = crypto.randomUUID();
+      }
       changed = true;
     }
 
@@ -196,6 +201,7 @@ export async function handleRoom(request, db) {
         game.board = emptyBoard();
         game.ready = { X: false, O: false };
         game.round++;
+        delete game.resultId;
       }
     }
 

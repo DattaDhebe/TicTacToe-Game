@@ -188,8 +188,11 @@ test('retrying random recovers the same seat through matching, play and a rematc
     state = await send('move', i % 2 ? bob : alice, { code, cell, revision: state.revision });
   }
   assert.deepEqual(state.scores, { X: 1, O: 0, draw: 0 });
+  assert.ok(state.resultId);
+  assert.equal((await send('sync', bob, { code })).resultId, state.resultId);
   await send('rematch', alice, { code, revision: state.revision });
   const next = await send('rematch', bob, { code, revision: state.revision });
+  assert.equal(next.resultId, undefined);
   assert.equal(next.random, true);
   assert.equal(next.round, 2);
   assert.equal(next.you, 'X');

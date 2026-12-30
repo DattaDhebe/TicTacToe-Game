@@ -111,6 +111,20 @@
       for (let i = 0; i < 60 && count() < expected; i++) await wait(40);
       assert(count() === expected, 'CPU replied to square ' + key);
     }
+    async function checkBadges(rounds, personalWin) {
+      id('badges').click();
+      const dialog = id('badge-case');
+      const list = id('badge-list');
+      assert(dialog.open && value('badge-rounds') === rounds, 'Badge case records ' + rounds + ' completed rounds');
+      const earned = medal => list.querySelector('[data-medal="' + medal + '"]').classList.contains('earned');
+      assert(earned('debut') && earned('local') && earned('crown') === personalWin,
+        'Same-screen milestones and personal wins are tracked separately');
+      const box = dialog.getBoundingClientRect();
+      assert(box.left >= -1 && box.right <= doc.documentElement.clientWidth + 1 &&
+        [dialog, list].every(node => node.scrollWidth <= node.clientWidth + 1),
+        'Badge collection fits at ' + frame.width + 'px');
+      await closeDialog(dialog, () => id('badge-close').click());
+    }
     await doc.fonts.ready;
     assert(cells.length === 9 && !count(), 'Nine empty cells');
     assert([...doc.images].every(img => img.naturalWidth > 0), 'Character and title artwork loaded');
@@ -120,6 +134,9 @@
       await wait(40);
       const board = id('board').getBoundingClientRect();
       const root = doc.documentElement;
+      const badges = id('badges').getBoundingClientRect();
+      assert(badges.width > 0 && badges.left >= 0 && badges.right <= root.clientWidth + 1,
+        'Badge button fits at ' + width + 'px');
       assert(root.scrollWidth <= root.clientWidth && board.left >= 0 &&
         board.right <= root.clientWidth && Math.abs(board.width - board.height) < 1 &&
         cells[0].offsetWidth >= 44, 'Square board fits at ' + width + 'px');
@@ -145,6 +162,16 @@
     id('undo').click();
     assert(count() === 0, 'Undo removes a pair of moves');
 
+    play(1);
+    id('badges').click();
+    await wait(600);
+    assert(id('badge-case').open && count() === 1 && !value('badge-rounds'),
+      'Badge case pauses CPU and ignores unfinished games');
+    await closeDialog(id('badge-case'), () => id('badge-close').click());
+    await wait(600);
+    assert(count() === 2, 'Closing the badge case resumes the CPU');
+    id('undo').click();
+
     id('local').click();
     const wins = value('x-score');
     const oWins = value('o-score');
@@ -154,6 +181,7 @@
     assert(count() === 5 && value('x-score') === wins + 1 &&
       doc.querySelectorAll('.won').length === 3, 'Keyboard, occupied cells, diagonal win and game lock');
     await checkReaction('shared');
+    await checkBadges(1, false);
     id('round').click();
     play(1, 2, 3, 5, 8, 6, 4, 7, 9);
     await checkReaction('draw', "It's a draw!");
@@ -162,6 +190,7 @@
     id('reset').click();
     await closeDialog(id('confirm'), () => id('approve').click());
     assert(count() === 0 && !value('x-score') && !value('draws'), 'Reset clears the active scoreboard');
+    await checkBadges(2, false);
 
     id('cpu').click();
     id('sound').click();
@@ -180,6 +209,7 @@
       play(9);
       assert(value('x-score') === humanWins + 1, 'Human wins the bottom row against Easy');
       await checkReaction('win', 'Congratulations!');
+      await checkBadges(3, true);
       id('round').click();
       await playAndWait(3);
       await playAndWait(7);
@@ -202,6 +232,7 @@
     id('local').click();
     play(1, 2, 5, 4, 9);
     await checkReaction('shared');
+    await checkBadges(6, true);
     report.dataset.outcome = 'pass';
   }
   frame.onload = () => run().catch(error => {
