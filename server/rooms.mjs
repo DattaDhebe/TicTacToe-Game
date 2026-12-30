@@ -55,6 +55,25 @@ const randomRooms = `FROM rooms WHERE expires > ? AND json_extract(data, '$.rand
 const ownSeat = `(json_extract(data, '$.seats.X.id') = ? OR json_extract(data, '$.seats.O.id') = ?)`;
 const waiting = `json_extract(data, '$.seats.O') IS NULL`;
 
+// One anonymous heartbeat covers the lobby, queue and board. A room can
+// survive for two hours, so counting occupied seats would include absent players.
+async function presence(db, id, now) {
+  const expires = now + ONLINE;
+  const [, , counts] = await db.batch([
+    db.prepare(`DELETE FROM presence WHERE id IN
+      (SELECT id FROM presence WHERE expires <= ? ORDER BY expires LIMIT 32)`).bind(now),
+    db.prepare(`INSERT INTO presence (id, expires) VALUES (?, ?)
+      ON CONFLICT(id) DO UPDATE SET expires = excluded.expires
+      WHERE presence.expires <= ?`).bind(id, expires, expires - HEARTBEAT),
+    // Restrict the indexed scan to the short lifetime of an unmatched seat.
+    db.prepare(`SELECT
+      (SELECT COUNT(*) FROM presence WHERE expires > ?) AS online,
+      (SELECT COUNT(*) ${randomRooms} AND expires <= ? AND ${waiting}) AS waiting`)
+      .bind(now, now, expires),
+  ]);
+  return reply(counts.results[0]);
+}
+
 async function match(db, id) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const now = Date.now();
@@ -96,19 +115,20 @@ export async function handleRoom(request, db) {
       Number(request.headers.get('Content-Length')) > 2048) return error(400, 'Send a JSON POST request.');
   const body = await request.json().catch(() => null);
   const { action, token, cell, revision } = body ?? {};
-  if (!['create', 'random', 'join', 'sync', 'move', 'rematch', 'leave'].includes(action)) return error(400, 'Invalid action.');
+  if (!['presence', 'create', 'random', 'join', 'sync', 'move', 'rematch', 'leave'].includes(action)) return error(400, 'Invalid action.');
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) return error(400, 'Invalid player key.');
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const validName = name && [...name].length <= 24 && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(name);
   const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
   const newRoom = action === 'create' || action === 'random';
-  if (!newRoom && !/^[A-HJ-NP-Z2-9]{10}$/.test(code)) return error(400, 'Invalid room code.');
+  if (!newRoom && action !== 'presence' && !/^[A-HJ-NP-Z2-9]{10}$/.test(code)) return error(400, 'Invalid room code.');
   if (action === 'move' && (!Number.isInteger(cell) || cell < 0 || cell > 8 ||
       !Number.isSafeInteger(revision) || revision < 1)) return error(400, 'Invalid move or revision.');
 
-  // Only keep a digest of the random 256-bit seat token in storage.
+  // Store only a digest of each anonymous visitor or seat token.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token.toLowerCase()));
   const id = btoa(String.fromCharCode(...new Uint8Array(digest)));
+  if (action === 'presence') return presence(db, id, Date.now());
   const badName = () => error(400, 'Use a name between 1 and 24 characters.');
   if (newRoom) {
     if (action === 'create' && !validName) return badName();

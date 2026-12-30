@@ -6,3 +6,10 @@ CREATE TABLE `rooms` (
 );
 --> statement-breakpoint
 CREATE INDEX `rooms_expiry` ON `rooms` (`expires`);
+--> statement-breakpoint
+CREATE TABLE `presence` (
+	`id` text PRIMARY KEY NOT NULL,
+	`expires` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE INDEX `presence_expiry` ON `presence` (`expires`);

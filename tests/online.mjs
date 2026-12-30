@@ -9,7 +9,7 @@ import { startLocal } from '../server/local.mjs';
 
 const profiles = await mkdtemp(join(tmpdir(), 'tic-tac-toe-'));
 const browsers = [];
-const cancellation = Promise.withResolvers();
+const checkpoints = new Map();
 const matches = new Map();
 const done = Promise.withResolvers();
 
@@ -32,13 +32,18 @@ async function testHandler(req, res, path) {
     return true;
   }
   if (req.method !== 'POST' || path !== '/report') return false;
-  const { player, invite, error, readyToSearch, room, mark } = JSON.parse(await text(req));
+  const { player, invite, error, checkpoint, room, mark } = JSON.parse(await text(req));
   if (error) throw new Error(player + ': ' + error);
   if (invite && browsers.length === 1) {
     launch('guest', invite);
-  } else if (readyToSearch) {
-    if (player === 'host') cancellation.resolve();
-    else await cancellation.promise;
+  } else if (checkpoint) {
+    // Hold each transition until both players have observed the preceding counts.
+    if (checkpoints.has(checkpoint)) {
+      checkpoints.get(checkpoint)();
+      checkpoints.delete(checkpoint);
+    } else {
+      await new Promise(resolve => checkpoints.set(checkpoint, resolve));
+    }
   } else {
     matches.set(player, { room, mark });
     if (matches.size === 2) {
@@ -59,7 +64,7 @@ const timeout = setTimeout(() => done.reject(new Error('Timed out waiting for bo
 try {
   launch('host');
   await done.promise;
-  console.log('Both profiles passed invite, reconnect, win, draw, rematch, cancellation and random play checks.');
+  console.log('Both profiles passed invite, reconnect, win, draw, rematch, live counts, cancellation and random play checks.');
 } finally {
   clearTimeout(timeout);
   await Promise.all(browsers.map(async chrome => {

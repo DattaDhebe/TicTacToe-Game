@@ -21,6 +21,13 @@ Click any animation to play. Turn on the speaker in the game to hear each result
 
 ## Play online
 
+The counters below the title update about every 2.5 seconds while the game is visible.
+
+- **Online** counts active multiplayer tabs, including yours, across the lobby, private rooms and random matches. If someone disconnects, their session expires after 25 seconds without a heartbeat.
+- **In random queue** counts only people looking for a random opponent, including you while you search. It usually shows zero or one because the next player starts a match immediately. Private invites never enter this queue.
+
+If the counters lose connection, they show dashes until the next successful update. You can keep playing if the board is connected.
+
 ### Play with a random player
 
 Open the [online lobby](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/) and select **Play with a random player**. If someone else has already chosen that option, the game starts automatically. Otherwise, keep the tab open until another person joins or select **Cancel search**.
@@ -123,7 +130,7 @@ node tests/online.mjs
 
 The [test workflow](.github/workflows/test.yml) runs on pushes and pull requests. The strategy tests check every row, column and diagonal, distinguish last-move wins from draws, and explore every legal opponent reply against Hard playing either mark. The browser checks exercise five viewport sizes and play through wins, draws, hints, undo and resets in a temporary profile.
 
-The online tests cover competing joins, moves, duplicate searches and expired searches. Two isolated Chrome profiles play a private game, reconnect, rematch, cancel a search and play a random match against the local server.
+The online tests cover competing joins, moves, duplicate searches and expired sessions. Two isolated Chrome profiles verify the live counts as they play a private game, reconnect, rematch, cancel a search and play a random match against the local server.
 
 The **Online game** badge shows the latest [public game check](.github/workflows/online.yml). This separate check creates a temporary room on the deployed service, plays a round, starts a rematch and removes the room. Run it from GitHub Actions after each server deployment or use `node tests/live.mjs`.
 
@@ -132,6 +139,8 @@ The **Online game** badge shows the latest [public game check](.github/workflows
 GitHub Pages serves the offline game and links to a separate [multiplayer service](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/). Updating Pages alone leaves the server unchanged.
 
 The multiplayer host serves the files from `docs/` at its root with `data-rooms="true"` on the HTML element. It routes same-origin `POST /api/room` requests to `handleRoom(request, db)` with a Cloudflare D1 database initialized from [server/schema.sql](server/schema.sql). Deploy the matching client and server together. Update the Online link and live test URL if you host your own copy.
+
+If upgrading an existing rooms-only database, apply just the `presence` table and `presence_expiry` index from the schema before deploying. The `presence` action uses a separate anonymous tab key. The server stores its digest and expiry, and returns only the two counts. Reloading a tab with session storage enabled keeps the count stable.
 
 The server checks each move and room revision before writing. The foreground game polls about once per second and backs off after network errors. The invitation contains the room code. Each tab keeps its own player key in session storage when available. Room records hold nicknames or aliases, player key digests, board state, scores, rematch votes and activity times. Expired rooms stop accepting requests and are removed in batches as new rooms are created.
 

@@ -27,6 +27,7 @@ const html = await (await request('/')).text();
 assert.ok(html.includes('data-rooms="true"') && html.includes('id="create-room"'), 'Online lobby is missing');
 // Verify the random controls without putting a test player in the public queue.
 assert.ok(html.includes('id="random-play"') && html.includes('id="cancel-search"'), 'Random play is missing');
+assert.ok(html.includes('id="online-count"') && html.includes('id="waiting-count"'), 'Live counters are missing');
 assert.ok(html.includes('id="draw-cat"'), 'Draw animation is missing');
 for (const script of ['engine', 'game', 'online']) {
   const response = await request('/' + script + '.js');

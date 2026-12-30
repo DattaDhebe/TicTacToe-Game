@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { handleRoom } from '../server/rooms.mjs';
+import { roomDatabase } from '../server/local.mjs';
 
 const schema = readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8');
 const [alice, bob, eve] = ['a', 'b', 'c'].map(c => c.repeat(64));
@@ -13,21 +14,20 @@ function fixture(t) {
   t.after(() => sql.close());
   sql.exec(schema);
   let waitForPeer;
-  const db = {
-    prepare(query) {
-      const stmt = sql.prepare(query);
-      return {
-        bind: (...args) => ({
-          async first() {
-            const row = stmt.get(...args);
-            if (waitForPeer) await waitForPeer();
-            return row;
-          },
-          run: () => ({ meta: stmt.run(...args) }),
-        }),
+  const db = roomDatabase(sql);
+  const prepare = db.prepare;
+  db.prepare = query => ({
+    bind(...args) {
+      const stmt = prepare(query).bind(...args);
+      const first = stmt.first;
+      stmt.first = async () => {
+        const row = await first();
+        if (waitForPeer) await waitForPeer();
+        return row;
       };
+      return stmt;
     },
-  };
+  });
 
   // Force both requests to read the same snapshot before either can write.
   function race(left, right) {
@@ -44,7 +44,7 @@ function fixture(t) {
   async function send(action, token, data = {}, status = 200) {
     const response = await handleRoom(new Request('https://game.test/api/room', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://game.test' },
-      body: JSON.stringify({ action, token, code: action === 'random' ? undefined : code, ...data }),
+      body: JSON.stringify({ action, token, code: ['random', 'presence'].includes(action) ? undefined : code, ...data }),
     }), db);
     const text = await response.text();
     assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -74,6 +74,7 @@ function fixture(t) {
 test('reject invalid actions, malformed tokens, invalid names and foreign origins', async t => {
   const { send } = fixture(t);
   await send('invalid', alice, {}, 400);
+  await send('presence', 'bad', {}, 400);
   await send('create', 'bad', { name: 'Alice' }, 400);
   for (const name of [' ', 'x'.repeat(25), 'a\nb', 42]) await send('create', alice, { name }, 400);
   await send('sync', alice, { code: '123' }, 400);
@@ -81,6 +82,55 @@ test('reject invalid actions, malformed tokens, invalid names and foreign origin
     method: 'POST', headers: { Origin: 'https://elsewhere.test' },
   }));
   assert.equal(response.status, 403);
+});
+
+test('presence counts distinct active sessions and throttles heartbeat renewals', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100_000 });
+  const { send } = fixture(t);
+  assert.deepEqual(await send('presence', alice), { online: 1, waiting: 0 });
+  assert.deepEqual(await send('presence', bob), { online: 2, waiting: 0 });
+  t.mock.timers.tick(7_999);
+  assert.deepEqual(await send('presence', bob), { online: 2, waiting: 0 });
+  t.mock.timers.tick(1);
+  assert.deepEqual(await send('presence', alice), { online: 2, waiting: 0 });
+
+  // Only Alice reached the eight-second renewal threshold. Bob expires first.
+  t.mock.timers.tick(16_999);
+  assert.deepEqual(await send('presence', eve), { online: 3, waiting: 0 });
+  t.mock.timers.tick(1);
+  assert.deepEqual(await send('presence', eve), { online: 2, waiting: 0 });
+  t.mock.timers.tick(8_000);
+  assert.deepEqual(await send('presence', eve), { online: 1, waiting: 0 });
+  assert.deepEqual(await send('presence', bob), { online: 2, waiting: 0 });
+});
+
+test('presence reports only unmatched random searches and never exposes room details', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100_000 });
+  const { send } = fixture(t);
+  // Each browser uses separate keys for its anonymous presence and its room seat.
+  const [host, first, second] = ['d', 'e', 'f'].map(c => c.repeat(64));
+  await send('presence', alice);
+  await send('presence', bob);
+  await send('create', host, { name: 'Private host' });
+  assert.deepEqual(await send('presence', eve), { online: 3, waiting: 0 });
+  const { code } = await send('random', first);
+  assert.deepEqual(await send('presence', alice), { online: 3, waiting: 1 });
+  await send('leave', first, { code });
+  assert.deepEqual(await send('presence', alice), { online: 3, waiting: 0 });
+  await send('random', first);
+  await send('random', second);
+  assert.deepEqual(await send('presence', alice), { online: 3, waiting: 0 });
+});
+
+test('presence excludes stale searches exactly when matchmaking stops accepting them', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100_000 });
+  const { send } = fixture(t);
+  await send('presence', alice);
+  await send('random', bob);
+  t.mock.timers.tick(24_999);
+  assert.deepEqual(await send('presence', eve), { online: 2, waiting: 1 });
+  t.mock.timers.tick(1);
+  assert.deepEqual(await send('presence', eve), { online: 1, waiting: 0 });
 });
 
 test('private seats, waiting for O, reconnects and leaving', async t => {

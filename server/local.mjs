@@ -10,12 +10,24 @@ const types = { js: 'text/javascript', css: 'text/css', woff: 'font/woff', svg: 
 const readAsset = path => readFile(new URL('../docs' + path, import.meta.url));
 
 // Adapt the D1 operations used by the room handler to Node's built-in SQLite.
-function roomDatabase(sqlite) {
+export function roomDatabase(sqlite) {
   return {
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const rows = statements.map(statement => ({ results: statement.all() }));
+        sqlite.exec('COMMIT');
+        return rows;
+      } catch (error) {
+        sqlite.exec('ROLLBACK');
+        throw error;
+      }
+    },
     prepare(sql) {
       const statement = sqlite.prepare(sql);
       return {
         bind: (...values) => ({
+          all: () => statement.all(...values),
           first: async () => statement.get(...values) ?? null,
           run: async () => ({ meta: statement.run(...values) }),
         }),
