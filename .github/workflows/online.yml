@@ -1,0 +1,28 @@
+name: Online game
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/online.yml
+      - tests/live.mjs
+      - server/**
+      - docs/**
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    if: github.repository == 'DattaDhebe/TicTacToe-Game'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the public lobby and play in a temporary room
+        run: node tests/live.mjs

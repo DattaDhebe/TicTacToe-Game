@@ -71,6 +71,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect }) {
     setText(id('draws'), scores.draw);
     setText(id('round-number'), 'Round ' + round);
     setText(id('room-code'), code);
+    id('copy-code').setAttribute('aria-label', 'Copy room code ' + code.split('').join(' '));
     id('stage').dataset.active = end ? end.winner || 'draw' : turn;
     let status = turn === you ? 'Your turn' : turn + '’s turn';
     if (end) status = !end.winner ? 'Draw!' : end.winner === you ? 'You win!' : you === 'X' ? 'O wins!' : 'X wins!';
@@ -121,7 +122,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect }) {
     controller?.abort();
     const current = controller = new AbortController();
     const timeout = setTimeout(() => current.abort(), 9000);
-    if (action !== 'sync') setBusy(true);
+    if (action !== 'sync' || !room) setBusy(true);
     let delay;
     try {
       const response = await fetch('/api/room', {
@@ -229,9 +230,14 @@ function startOnlineGame({ drawBoard, confirmAction, effect }) {
   }
 
   id('create-room').onclick = () => enter(true);
+  nickname.onkeydown = event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    enter(!id('create-options').hidden && !codeField.value.trim());
+  };
   id('room-form').onsubmit = event => {
     event.preventDefault();
-    enter(!id('create-options').hidden && !codeField.value.trim() && event.submitter !== id('join-room'));
+    enter(false);
   };
   id('other-room').onclick = () => returnToLobby('');
   id('copy-code').onclick = () => copy(room.code, 'Room code');
@@ -262,6 +268,8 @@ function startOnlineGame({ drawBoard, confirmAction, effect }) {
   const saved = code && read(sessionKey(code));
   if (saved) {
     seat = { code, token: saved };
+    setText(lobbyError, 'Reconnecting to your room…');
+    lobbyError.hidden = false;
     request('sync');
   }
 

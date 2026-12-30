@@ -1,0 +1,59 @@
+// Opt-in release check. Create one fresh room, play only in it, then close it.
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+
+const origin = 'https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site';
+const host = randomBytes(32).toString('hex');
+const guest = randomBytes(32).toString('hex');
+let code;
+
+async function request(path, options = {}) {
+  const res = await fetch(origin + path, { ...options, redirect: 'error', signal: AbortSignal.timeout(15000) });
+  assert.ok(res.ok, path + ' returned HTTP ' + res.status);
+  return res;
+}
+
+async function play(token, action, values = {}) {
+  const res = await request('/api/room', {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, action, code, ...values }),
+  });
+  assert.match(res.headers.get('content-type'), /application\/json/);
+  return res.json();
+}
+
+const html = await (await request('/')).text();
+assert.ok(html.includes('data-rooms="true"') && html.includes('id="create-room"'), 'Online lobby is missing');
+for (const script of ['engine', 'game', 'online']) {
+  const response = await request('/' + script + '.js');
+  assert.match(response.headers.get('content-type'), /javascript/);
+  await response.text();
+}
+console.log('The lobby and scripts are available to visitors without a login.');
+
+try {
+  const room = await play(host, 'create', { name: 'Test X' });
+  code = room.code;
+  assert.equal(room.you, 'X');
+  let state = await play(guest, 'join', { name: 'Test O' });
+  assert.equal(state.you, 'O');
+  for (const [index, cell] of [0, 1, 4, 3, 8].entries()) {
+    state = await play(index % 2 ? guest : host, 'move', { cell, revision: state.revision });
+  }
+  const seen = await play(guest, 'sync');
+  assert.deepEqual(seen.board, ['X', 'O', '', 'O', 'X', '', '', '', 'X']);
+  assert.equal(seen.scores.X, 1);
+  await play(host, 'rematch', { revision: seen.revision });
+  const next = await play(guest, 'rematch', { revision: seen.revision });
+  assert.equal(next.round, 2);
+  assert.equal(next.you, 'X');
+  assert.equal(next.scores.O, 1);
+  console.log('Two anonymous players joined, finished a round and exchanged marks.');
+} finally {
+  if (code) {
+    const result = await play(host, 'leave');
+    assert.ok(result.closed);
+    console.log('Test room removed.');
+  }
+}
