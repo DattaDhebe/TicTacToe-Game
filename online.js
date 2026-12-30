@@ -161,10 +161,10 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
         const index = state.board.findIndex((value, i) => value && !room.board[i]);
         if (index !== -1) {
           const end = TicTacToe.result(state.board);
-          effect(end ? 840 : state.board[index] === 'X' ? 545 : 375);
           setText(id('announcement'), state.board[index] + ' played square ' + (index + 1) + '.');
-          // Polls, restored boards and rematch votes have no new winning move.
-          if (end?.winner) showReaction(end.winner, state.you);
+          // Polls, restored boards and rematch votes have no new move to announce.
+          if (end) showReaction(end.winner, state.you);
+          else effect(state.board[index] === 'X' ? 545 : 375);
         }
       }
       failures = 0;
