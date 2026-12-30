@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { handleRoom } from './rooms.mjs';
 
-const types = { js: 'text/javascript', css: 'text/css', woff: 'font/woff', svg: 'image/svg+xml' };
+const types = { js: 'text/javascript', css: 'text/css', woff: 'font/woff', svg: 'image/svg+xml', mp3: 'audio/mpeg' };
 const readAsset = path => readFile(new URL('../docs' + path, import.meta.url));
 
 // Adapt the D1 operations used by the room handler to Node's built-in SQLite.
@@ -53,7 +53,7 @@ export async function startLocal({ port = 0, testHandler, onError = console.erro
           return res.writeHead(200, { 'Content-Type': 'text/html' })
             .end(html.replace('<html lang="en">', '<html lang="en" data-rooms="true">'));
         }
-        if (/^\/(?:art\/|fonts\/)?[\w.-]+\.(js|css|woff|svg)$/.test(path)) {
+        if (/^\/(?:art\/|fonts\/|sounds\/)?[\w.-]+\.(js|css|woff|svg|mp3)$/.test(path)) {
           const data = await readAsset(path);
           return res.writeHead(200, { 'Content-Type': types[path.split('.').pop()] }).end(data);
         }

@@ -24,7 +24,7 @@ Invite a friend to play on another phone or computer. All you need is a browser 
 
 X opens. Take turns picking an empty square. Complete a row, column or diagonal to win. A full board without a winner is a draw.
 
-In the browser, wins bring a full-screen celebration with confetti. A loss brings a sad face and rain. Online players see their own result, and shared-screen players see both faces labelled X and O. Tap anywhere or press **Escape** to skip the three-second reaction. Draws keep the board visible.
+Win and you get confetti. Lose and you get a rainy day. Tie and a cheeky cat steals the trophy. Online players see their own result, and same-screen players see both faces labelled X and O after a win. Tap anywhere or press **Escape** to skip the three-second animation.
 
 **Try the move in the animation.** Choose **2 Players** and play `1 → 2 → 5 → 4 → 9`. X wins on the diagonal. Replay the first three moves and try O on **9** instead. That blocks the diagonal, but X can now play **7** to threaten two lines at once. Only one of **3** and **4** can be blocked.
 
@@ -39,7 +39,7 @@ For offline play, extract the ZIP and open [docs/index.html](docs/index.html) fr
 | Find a strong move | **Hint** highlights the square that Hard would choose. You decide whether to play it. |
 | Take back a move | **Undo** removes the last turn in local play or your move and the CPU reply in solo play. It works until the round ends. |
 | Play again | **New round** clears the board and keeps scores. **Reset scores** clears the board and the active scoreboard after confirmation. |
-| Sound and motion | Use the speaker button for sound effects. Animations respect the reduced-motion preference on your device. |
+| Sound and motion | Turn on the speaker for a sparkling win, a falling whistle on a loss and a meow on a draw. Sound starts off. Animations respect your device’s reduced-motion setting. |
 
 ### Choose an opponent
 
@@ -76,6 +76,7 @@ In solo play, press **Enter** for the coin toss. The winner takes X and goes fir
 | [server/rooms.mjs](server/rooms.mjs) · [schema.sql](server/schema.sql) | Room API, turn validation, storage and expiry |
 | [docs/engine.js](docs/engine.js) | Win detection, move selection and minimax search |
 | [docs/art/](docs/art/) · [assets/gameplay.svg](assets/gameplay.svg) | Original vector characters, title and animated README preview |
+| [docs/reaction.css](docs/reaction.css) · [docs/sounds/](docs/sounds/) | Full-screen reactions and three bundled sound effects |
 | [tests/](tests/) | Terminal, strategy and browser regression tests |
 
 The browser game uses plain HTML, CSS and JavaScript. Its bundled [Nunito Bold](docs/fonts/) subset is distributed under the [SIL Open Font License](docs/fonts/OFL.txt).

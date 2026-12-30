@@ -46,10 +46,9 @@
     });
   }
 
-  async function checkReaction() {
+  async function checkReaction(result) {
     const doc = frame.contentDocument;
-    const result = invite ? 'loss' : 'win';
-    const expected = invite ? 'You lost!' : 'Congratulations!';
+    const expected = { win: 'Congratulations!', loss: 'You lost!', draw: "It's a draw!" }[result];
     const dialog = doc.querySelector('dialog#reaction[open][data-result="' + result + '"]');
     const title = dialog?.querySelector('#reaction-title');
     const dismiss = dialog?.querySelector('button#dismiss-reaction');
@@ -64,6 +63,12 @@
 
     await wait(450); // Let the entrance animation finish before measuring.
     await fits('reaction-title', 'dismiss-reaction');
+    if (result === 'draw') {
+      const cat = dialog.querySelector('svg#draw-cat');
+      if (!cat?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
+          !cat.getBoundingClientRect().height) throw new Error('Draw cat missing');
+      await fits('draw-cat');
+    }
     const box = dialog.getBoundingClientRect();
     const viewport = doc.documentElement;
     if (box.left > 1 || box.top > 1 || box.right < viewport.clientWidth - 1 ||
@@ -72,10 +77,10 @@
     if (label.top < 0 || label.bottom > viewport.clientHeight + 1 ||
         title.scrollWidth > title.clientWidth + 1) throw new Error('Reaction title clipped');
 
-    if (invite) {
+    if (result !== 'win') {
       dismiss.click();
       await wait(150);
-      if (dialog.open) throw new Error('Guest could not dismiss the loss');
+      if (dialog.open) throw new Error('Could not dismiss the ' + result);
     } else {
       await wait(2000);
       if (!dialog.open) throw new Error('Win closed too soon');
@@ -86,6 +91,22 @@
       observer.disconnect();
       if (replayed || dialog.open) throw new Error('Reaction replayed during sync or rematch');
     };
+  }
+
+  async function playSquare(square, myTurn) {
+    if (myTurn) {
+      await until('Turn on ' + square, () => cell(square).getAttribute('aria-disabled') === 'false');
+      cell(square).click();
+    }
+    await until('Synced square ' + square, () => occupied(square));
+  }
+
+  async function requestRematch() {
+    const rematch = id('rematch');
+    await until('Rematch offer', () => !rematch.hidden && !rematch.disabled &&
+      (!invite || rematch.textContent.trim() === 'Accept rematch'));
+    await fits('rematch', 'leave-room');
+    rematch.click();
   }
 
   async function run() {
@@ -122,30 +143,36 @@
         await until('Guest reconnect', () => inRoom() && code() === invite &&
           count() === 3 && moves.slice(0, 3).every(occupied));
       }
-      if (i % 2 === (invite ? 1 : 0)) {
-        await until('Turn on ' + square, () => cell(square).getAttribute('aria-disabled') === 'false');
-        cell(square).click();
-      }
-      await until('Synced square ' + square, () => occupied(square));
+      await playSquare(square, i % 2 === (invite ? 1 : 0));
     }
 
     const score = mark => Number(id(mark + '-score').textContent);
     await until('Diagonal win', () => count() === 5 && score('x') === 1 && score('o') === 0 &&
       [1, 5, 9].every(n => cell(n).classList.contains('won')));
-    const checkNoReplay = await checkReaction();
-    const rematch = id('rematch');
-    await until('Rematch offer', () => !rematch.hidden && !rematch.disabled &&
-      (!invite || rematch.textContent.trim() === 'Accept rematch'));
-    await fits('rematch', 'leave-room');
-    rematch.click();
+    const checkNoReplay = await checkReaction(invite ? 'loss' : 'win');
+    await requestRematch();
     // By the time the host polls, the guest might have made the opening move.
-    await until('Players swap marks', () => score('x') === 0 && score('o') === 1);
+    await until('Players swap marks', () => score('x') === 0 && score('o') === 1 &&
+      id('x-name').textContent === 'Guest' && id('o-name').textContent === 'Host');
     if (invite) {
       await until('Guest starts', () => count() === 0 && cell(3).getAttribute('aria-disabled') === 'false');
       cell(3).click();
     }
     await until('New round sync', () => count() === 1 && occupied(3));
     checkNoReplay();
+
+    // Guest opened on 3 as X. Host plays O next, and the ninth move draws.
+    for (const [i, square] of [2, 1, 5, 4, 6, 8, 7, 9].entries()) {
+      await playSquare(square, i % 2 === (invite ? 1 : 0));
+    }
+    const draws = () => Number(id('draws').textContent);
+    await until('Full board draw', () => count() === 9 && draws() === 1 &&
+      score('x') === 0 && score('o') === 1 && !id('board').querySelector('.won'));
+    const checkDrawNoReplay = await checkReaction('draw');
+    await requestRematch();
+    await until('Scores after draw', () => count() === 0 && draws() === 1 &&
+      score('x') === 1 && score('o') === 0 && id('x-name').textContent === 'Host');
+    checkDrawNoReplay();
     await report({});
   }
   run().catch(error => report({ error: error.stack || error.message }));

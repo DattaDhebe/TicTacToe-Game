@@ -27,6 +27,9 @@
   let hint = null;
   let pendingCPU;
   let audio;
+  const clips = new Map();
+  let stopClip;
+  let pendingCue;
   const scores = new Map();
   const storagePrefix = 'dhebe-tictactoe:';
   const markAt = index => index % 2 ? 'O' : 'X';
@@ -79,11 +82,58 @@
     tone.stop(now + .15);
   }
 
+  // Decode once after the player enables sound. Network moves can then use
+  // the same unlocked context as the short, synthesized board clicks.
+  function loadClips() {
+    if (clips.size || location.protocol === 'file:') return;
+    for (const name of ['win', 'loss', 'draw']) {
+      const clip = fetch('sounds/' + name + '.mp3')
+        .then(response => response.arrayBuffer())
+        .then(bytes => audio.decodeAudioData(bytes))
+        .catch(() => null);
+      clips.set(name, clip);
+    }
+  }
+
+  async function playClip(name) {
+    if (sound.getAttribute('aria-pressed') !== 'true') return;
+    // Opening the downloaded game directly permits media playback but not fetch.
+    if (location.protocol === 'file:') {
+      const track = new Audio('sounds/' + name + '.mp3');
+      stopClip = () => track.pause();
+      await track.play().catch(() => {});
+      return;
+    }
+    const source = audio.createBufferSource();
+    const stop = () => { if (source.buffer) source.stop(); };
+    stopClip = stop;
+    const buffer = await clips.get(name);
+    if (stopClip !== stop) return; // Skipped or muted while the sound was loading.
+    if (!buffer) {
+      effect({ win: 840, loss: 260, draw: 480 }[name]);
+      return;
+    }
+    source.buffer = buffer;
+    source.connect(audio.destination);
+    source.start();
+  }
+
+  function silenceClip() {
+    pendingCue = null;
+    stopClip?.();
+    stopClip = null;
+  }
+
   sound.addEventListener('click', () => {
     const enabled = sound.getAttribute('aria-pressed') !== 'true';
     try {
       audio ??= new AudioContext();
-      if (enabled) audio.resume();
+      if (enabled) {
+        audio.resume();
+        loadClips();
+      } else {
+        silenceClip();
+      }
     } catch {
       byId('announcement').textContent = 'Sound is unavailable in this browser.';
       sound.disabled = true;
@@ -141,6 +191,7 @@
 
   function closeReaction() {
     clearTimeout(reactionTimer);
+    silenceClip();
     if (reaction.open) reaction.close();
   }
 
@@ -150,18 +201,26 @@
   // A background tab can receive the last move before its player returns.
   function timeReaction() {
     clearTimeout(reactionTimer);
-    if (reaction.open && !document.hidden) reactionTimer = setTimeout(closeReaction, 3000);
+    if (!reaction.open || document.hidden) return;
+    if (pendingCue) {
+      playClip(pendingCue);
+      pendingCue = null;
+    }
+    reactionTimer = setTimeout(closeReaction, 3000);
   }
   document.addEventListener('visibilitychange', timeReaction);
 
   function showReaction(winner, you) {
-    const result = !you ? 'shared' : winner === you ? 'win' : 'loss';
+    const result = !winner ? 'draw' : !you ? 'shared' : winner === you ? 'win' : 'loss';
+    pendingCue = result === 'shared' ? 'win' : result;
     reaction.dataset.result = result;
-    reaction.dataset.winner = winner;
-    byId('reaction-title').textContent = result === 'loss' ? 'You lost!' : 'Congratulations!';
+    reaction.dataset.winner = winner || '';
+    byId('reaction-title').textContent = result === 'draw' ? "It's a draw!" :
+      result === 'loss' ? 'You lost!' : 'Congratulations!';
     byId('reaction-message').textContent = {
       win: 'You win!',
       loss: 'Better luck next round!',
+      draw: 'The cat stole the trophy!',
       shared: (winner === 'X' ? 'Player 1' : 'Player 2') + ' (' + winner + ') wins!',
     }[result];
     reaction.querySelector('.happy .face-mark').textContent = winner;
@@ -190,10 +249,10 @@
       getScore()[end.winner || 'draw']++;
       saveScore();
     }
-    effect(end ? 840 : mark === 'X' ? 545 : 375);
+    if (!end) effect(mark === 'X' ? 545 : 375);
     byId('announcement').textContent = mark + ' played square ' + (index + 1) + '.';
     render();
-    if (end?.winner) showReaction(end.winner, mode === 'cpu' ? 'X' : null);
+    if (end) showReaction(end.winner, mode === 'cpu' ? 'X' : null);
     if (!end && mode === 'cpu' && mark === 'X') scheduleCPU();
   }
 

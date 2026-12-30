@@ -30,13 +30,61 @@
     const play = (...keys) => keys.forEach(key => cells[key - 1].click());
     const count = () => doc.querySelectorAll('.occupied').length;
     const value = name => Number(id(name).textContent);
+    // Observe real decoded clips independently of the oscillator used for moves.
+    const started = [];
+    const stopped = [];
+    const source = frame.contentWindow.AudioBufferSourceNode.prototype;
+    const { start, stop } = source;
+    source.start = function (...args) {
+      start.apply(this, args);
+      started.push(this);
+    };
+    source.stop = function (...args) {
+      stop.apply(this, args);
+      stopped.push(this);
+    };
+    const lengths = {};
+    const decoder = new OfflineAudioContext(1, 1, 44100);
+    for (const name of ['win', 'loss', 'draw']) {
+      const response = await fetch('../docs/sounds/' + name + '.mp3');
+      const buffer = await decoder.decodeAudioData(await response.arrayBuffer());
+      lengths[name] = buffer.duration;
+    }
+    assert(new Set(Object.values(lengths)).size === 3, 'All three result clips decode and differ');
     async function checkReaction(result, title) {
       const dialog = id('reaction');
       for (let i = 0; i < 40 && !dialog.open; i++) await wait(40);
       assert(dialog.matches('dialog[open]') && dialog.dataset.result === result,
         'Shows the ' + result + ' reaction');
       if (title) assert(id('reaction-title').textContent.trim() === title, 'Title reads ' + title);
+      if (result === 'draw') {
+        await wait(450); // Measure once the cat has entered the screen.
+        const cat = dialog.querySelector('svg#draw-cat');
+        const faces = dialog.querySelectorAll('.happy, .sad');
+        assert(cat?.checkVisibility() && [...faces].every(face => !face.checkVisibility()),
+          'The draw cat replaces both win and loss faces');
+        const { clientWidth, clientHeight } = doc.documentElement;
+        const box = dialog.getBoundingClientRect();
+        const fits = node => {
+          const rect = node.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.top >= -1 &&
+            rect.right <= clientWidth + 1 && rect.bottom <= clientHeight + 1;
+        };
+        assert(box.width >= clientWidth && box.height >= clientHeight &&
+          [cat, id('reaction-title'), id('reaction-message'), dialog.querySelector('.back-to-board')].every(fits),
+          'Full-screen draw reaction fits at ' + clientWidth + 'px');
+      }
+      const enabled = id('sound').getAttribute('aria-pressed') === 'true';
+      if (enabled) {
+        for (let i = 0; i < 30 && !started.length; i++) await wait(30);
+        const name = result === 'shared' ? 'win' : result;
+        assert(started.length === 1 && Math.abs(started[0].buffer.duration - lengths[name]) < .01,
+          'Plays the ' + name + ' clip once');
+      } else {
+        assert(!started.length, 'Muted ' + result + ' stays silent');
+      }
       await closeDialog(dialog, () => id('dismiss-reaction').click());
+      if (enabled) assert(stopped.shift() === started.shift(), 'Skipping stops the result sound');
       assert(!dialog.open, 'Dismiss closes the ' + result + ' reaction');
     }
     async function playAndWait(key) {
@@ -81,6 +129,7 @@
 
     id('local').click();
     const wins = value('x-score');
+    const oWins = value('o-score');
     const draws = value('draws');
     doc.body.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
     play(1, 2, 5, 4, 9, 6);
@@ -89,13 +138,16 @@
     await checkReaction('shared');
     id('round').click();
     play(1, 2, 3, 5, 8, 6, 4, 7, 9);
-    assert(value('draws') === draws + 1, 'Full board counts as one draw');
-    assert(!id('reaction').open, 'Draw leaves the board visible without a reaction');
+    await checkReaction('draw', "It's a draw!");
+    assert(count() === 9 && value('draws') === draws + 1 && value('x-score') === wins + 1 &&
+      value('o-score') === oWins, 'Shared draw keeps the final board and only increments draws');
     id('reset').click();
     await closeDialog(id('confirm'), () => id('approve').click());
     assert(count() === 0 && !value('x-score') && !value('draws'), 'Reset clears the active scoreboard');
 
     id('cpu').click();
+    id('sound').click();
+    assert(id('sound').getAttribute('aria-pressed') === 'true', 'Sound toggle enables effects');
     id('level').value = 'easy';
     id('level').dispatchEvent(new Event('change'));
     const humanWins = value('x-score');
@@ -116,9 +168,22 @@
       await playAndWait(2); // O completes 5, 1, 9
       assert(value('o-score') === cpuWins + 1, 'Easy wins the diagonal against the human');
       await checkReaction('loss', 'You lost!');
+      id('round').click();
+      frame.width = 320;
+      frame.height = 568;
+      const cpuDraws = value('draws');
+      for (const key of [1, 2, 7, 6]) await playAndWait(key); // O takes 5, 3, 9, 4.
+      play(8);
+      await checkReaction('draw', "It's a draw!");
+      assert(count() === 9 && value('draws') === cpuDraws + 1 && value('x-score') === humanWins + 1 &&
+        value('o-score') === cpuWins + 1, 'CPU draw keeps both win counts intact');
     } finally {
       math.random = originalRandom;
     }
+    id('sound').click();
+    id('local').click();
+    play(1, 2, 5, 4, 9);
+    await checkReaction('shared');
     report.dataset.outcome = 'pass';
   }
   frame.onload = () => run().catch(error => {
