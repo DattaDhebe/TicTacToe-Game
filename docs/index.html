@@ -116,6 +116,14 @@
       </div>
       <img src="art/o.svg" alt="" class="lobby-hero">
     </section>
+    <section id="community" aria-label="Online records since 30 December 2026" hidden>
+      <div class="record-line">
+        <span><strong id="total-players">–</strong>Players</span>
+        <span><strong id="total-rounds">–</strong>Rounds</span>
+        <span><strong id="total-time">–</strong>Time played</span>
+      </div>
+      <p>Online totals since 30 Dec 2026</p>
+    </section>
     <section id="searching" class="room-card" aria-labelledby="search-title" hidden>
       <div class="search-art" aria-hidden="true">
         <img src="art/x.svg" alt=""><i></i><i></i><i></i><img src="art/o.svg" alt="">
@@ -274,14 +282,22 @@
     </div>
     <div class="badge-body">
       <div class="badge-stats">
-        <span><strong id="badge-rounds">0</strong>Rounds</span>
-        <span><strong id="badge-wins">0</strong>Wins</span>
-        <span><strong id="badge-streak">0</strong>Streak</span>
-        <span><strong id="badge-best">0</strong>Best streak</span>
+        <div>
+          <span><strong id="badge-rounds">0</strong>Rounds</span>
+          <span><strong id="badge-wins">0</strong>Wins</span>
+          <span><strong id="badge-losses">0</strong>Losses</span>
+          <span><strong id="badge-draws">0</strong>Draws</span>
+        </div>
+        <div>
+          <span><strong id="badge-streak">0</strong>Streak</span>
+          <span><strong id="badge-best">0</strong>Best streak</span>
+          <span><strong id="badge-playtime">0:00:00</strong>Playtime</span>
+        </div>
       </div>
+      <p>Playtime counts completed rounds from the first move to the last.</p>
       <ul id="badge-list"></ul>
       <p id="badge-storage">Saved in this browser. Online and offline play have separate collections.</p>
-      <p class="offline-info">Shared-screen games count toward rounds and draws. Only CPU games affect your wins and streak.</p>
+      <p class="offline-info">Shared-screen games count toward rounds, draws and playtime. Only CPU games affect your wins, losses and streak.</p>
     </div>
   </dialog>
   <div id="badge-toast" role="status" hidden></div>
@@ -291,6 +307,7 @@
     <p><b>Online</b> pairs you with another person who chooses <b>Play with a random player</b>. You can cancel while waiting. To play privately, enter a nickname, create a room and send the link or code to a friend.</p>
     <p class="online-info">Both players choose <b>Rematch</b> to play again and swap sides. Leaving ends the game for both.</p>
     <p class="online-info"><b>Online</b> counts active multiplayer tabs, including yours. The <b>random queue</b> counts people still looking for a match. Two waiting players are paired automatically.</p>
+    <p class="online-info">The lobby totals count completed online rounds, time from first move to last and distinct browser profiles that have finished a game. An anonymous browser key helps count repeat players once.</p>
     <p class="offline-info"><b>vs CPU</b> gives you X. Easy plays randomly, Medium takes wins and blocks threats, and Hard plays perfectly. Choose <b>2 Players</b> to share a screen.</p>
     <p>Tap a square or use <kbd>1</kbd>–<kbd>9</kbd> in reading order. Use the arrow keys to move, then press Enter or Space.</p>
     <p class="offline-info"><b>Hint</b> highlights a strong move. <b>Undo</b> takes back your last move and any CPU reply before the round ends.</p>

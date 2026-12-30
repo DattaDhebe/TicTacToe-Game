@@ -30,7 +30,7 @@ const Milestones = (() => {
   function restore(saved) {
     const stats = {};
     stats.recent = Array.isArray(saved?.recent) ? saved.recent.filter(id => typeof id === 'string').slice(-32) : [];
-    for (const key of ['rounds', 'wins', 'draws', 'streak', 'best', 'fast', 'friend',
+    for (const key of ['rounds', 'wins', 'losses', 'draws', 'playtimeMs', 'streak', 'best', 'fast', 'friend',
       'random', 'rematches', 'local', 'mediumWins', 'hardDraws']) {
       const n = saved?.[key];
       stats[key] = Number.isSafeInteger(n) && n >= 0 ? n : 0;
@@ -38,10 +38,13 @@ const Milestones = (() => {
     return stats;
   }
 
-  function record(stats, { mode, result, moves, round, resultId }) {
+  function record(stats, { mode, result, moves, round, resultId, elapsedMs }) {
     if (resultId && stats.recent.includes(resultId)) return stats;
     const next = { ...stats, rounds: stats.rounds + 1 };
     if (resultId) next.recent = stats.recent.concat(resultId).slice(-32);
+    if (Number.isSafeInteger(elapsedMs) && elapsedMs > 0) {
+      next.playtimeMs = Math.min(Number.MAX_SAFE_INTEGER, stats.playtimeMs + elapsedMs);
+    }
     if (result === 'draw') next.draws++;
     if (mode === 'local') {
       // Neither side belongs to the device owner in pass-and-play.
@@ -60,11 +63,18 @@ const Milestones = (() => {
       if (mode === 'medium') next.mediumWins++;
     } else {
       next.streak = 0;
+      if (result === 'loss') next.losses++;
       if (mode === 'hard' && result === 'draw') next.hardDraws++;
     }
     return next;
   }
-  return { catalog, restore, record };
+
+  function formatPlaytime(ms) {
+    const seconds = Math.floor(ms / 1000);
+    const pad = n => String(n).padStart(2, '0');
+    return Math.floor(seconds / 3600) + ':' + pad(Math.floor(seconds / 60) % 60) + ':' + pad(seconds % 60);
+  }
+  return { catalog, restore, record, formatPlaytime };
 })();
 
 if (typeof module !== 'undefined') module.exports = Milestones;
@@ -94,6 +104,9 @@ function startBadges(isOnline) {
     byId('badge-summary').textContent = total === catalog.length ? 'Collection complete!' : button.title;
     byId('badge-rounds').textContent = stats.rounds;
     byId('badge-wins').textContent = stats.wins;
+    byId('badge-losses').textContent = stats.losses;
+    byId('badge-draws').textContent = stats.draws;
+    byId('badge-playtime').textContent = Milestones.formatPlaytime(stats.playtimeMs);
     byId('badge-best').textContent = stats.best;
     byId('badge-streak').textContent = stats.streak;
     byId('badge-list').replaceChildren(...catalog.map(b => {

@@ -35,7 +35,7 @@ async function fixture(t) {
 test('README badge requests never enroll visitors or extend an existing session', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const { origin, badge, counts, play } = await fixture(t);
-  for (const stat of ['online', 'waiting']) assert.equal(await badge(stat, 'HEAD'), '');
+  for (const stat of ['online', 'waiting', 'players', 'rounds', 'seconds']) assert.equal(await badge(stat, 'HEAD'), '');
   await counts(0, 0);
   await counts(0, 0);
   await play('presence', 'a');
@@ -48,6 +48,40 @@ test('README badge requests never enroll visitors or extend an existing session'
     const response = await fetch(origin + '/api/badge' + query);
     assert.equal(response.status, 404);
   }
+});
+
+test('stats and cumulative badges count completed rounds without counting reads', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const { origin, play, badge, counts } = await fixture(t);
+  async function totals(players, rounds, seconds, duration) {
+    const response = await fetch(origin + '/api/stats');
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^application\/json/);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.deepEqual(await response.json(), { players, rounds, seconds });
+    for (const [stat, title] of [
+      ['players', 'Total players: ' + players],
+      ['rounds', 'Rounds played: ' + rounds],
+      ['seconds', 'Time played: ' + duration],
+    ]) {
+      const image = await badge(stat);
+      assert.ok(image.includes('<title>' + title + '</title>'), image);
+      assert.doesNotMatch(image, /PrivateHost|PrivateGuest|[a-f]{64}/);
+    }
+  }
+  await totals(0, 0, 0, '0s');
+  const { code } = await play('create', 'a', { name: 'PrivateHost', playerKey: 'c'.repeat(64) });
+  let game = await play('join', 'b', { code, name: 'PrivateGuest', playerKey: 'd'.repeat(64) });
+  for (const [i, cell] of [0, 1, 4, 3, 8].entries()) {
+    if (i) t.mock.timers.tick(16_000);
+    if (i === 4) await totals(0, 0, 0, '0s');
+    game = await play('move', i % 2 ? 'b' : 'a', { code, cell, revision: game.revision });
+  }
+  await totals(2, 1, 64, '1m 4s');
+  await play('leave', 'a', { code });
+  t.mock.timers.tick(10_000);
+  await totals(2, 1, 64, '1m 4s');
+  await counts(0, 0);
 });
 
 test('badges reflect random searches, cancellation and pairing while keeping private rooms hidden', async t => {

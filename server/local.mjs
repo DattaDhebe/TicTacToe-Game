@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
-import { handleRoom } from './rooms.mjs';
+import { handleRoom, getTotals } from './rooms.mjs';
 import { handleBadge } from './badges.mjs';
 
 const types = { js: 'text/javascript', css: 'text/css', woff: 'font/woff', svg: 'image/svg+xml', mp3: 'audio/mpeg' };
@@ -16,7 +16,8 @@ export function roomDatabase(sqlite) {
     async batch(statements) {
       sqlite.exec('BEGIN');
       try {
-        const rows = statements.map(statement => ({ results: statement.all() }));
+        const changes = sqlite.prepare('SELECT changes() AS changes');
+        const rows = statements.map(statement => ({ results: statement.all(), meta: changes.get() }));
         sqlite.exec('COMMIT');
         return rows;
       } catch (error) {
@@ -61,6 +62,10 @@ export async function startLocal({ port = 0, testHandler, onError = console.erro
         return;
       }
       if (req.method === 'GET' || req.method === 'HEAD') {
+        if (path === '/api/stats') {
+          return res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+            .end(JSON.stringify(await getTotals(db)));
+        }
         if (path === '/api/badge') {
           const reply = await handleBadge(new Request(url, { method: req.method }), db);
           res.writeHead(reply.status, Object.fromEntries(reply.headers)).end(await reply.text());

@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { handleRoom } from '../server/rooms.mjs';
+import { getTotals, handleRoom } from '../server/rooms.mjs';
 import { roomDatabase } from '../server/local.mjs';
 
 const schema = readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8');
 const [alice, bob, eve] = ['a', 'b', 'c'].map(c => c.repeat(64));
+const [aliceKey, bobKey, eveKey] = ['d', 'e', 'f'].map(c => c.repeat(64));
 const blank = Array(9).fill('');
 
 function fixture(t) {
@@ -48,7 +49,7 @@ function fixture(t) {
     }), db);
     const text = await response.text();
     assert.equal(response.headers.get('cache-control'), 'no-store');
-    assert.doesNotMatch(text, /[abc]{64}|"id"|"seen"|"token"/);
+    assert.doesNotMatch(text, /[a-f]{64}|"id"|"seen"|"token"|"playerKey"/);
     const obj = JSON.parse(text);
     if (response.status !== 200) assert.deepEqual(Object.keys(obj), ['error']);
     if (status === null) return { status: response.status, ...obj };
@@ -57,9 +58,9 @@ function fixture(t) {
     return obj;
   }
 
-  async function start() {
-    await send('create', alice, { name: 'Alice' });
-    return send('join', bob, { name: 'Bob' });
+  async function start(hostKey, guestKey) {
+    await send('create', alice, { name: 'Alice', playerKey: hostKey });
+    return send('join', bob, { name: 'Bob', playerKey: guestKey });
   }
   async function play(state, cells) {
     for (const cell of cells) {
@@ -68,8 +69,85 @@ function fixture(t) {
     }
     return state;
   }
-  return { sql, send, start, race, play };
+  return { db, sql, send, start, race, play };
 }
+
+async function checkTotals(db, players, rounds, seconds) {
+  assert.deepEqual({ ...await getTotals(db) }, { players, rounds, seconds });
+}
+
+test('totals exclude visitors, searches, abandoned rounds and games missing either browser key', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100_000 });
+  const { db, send, start, play } = fixture(t);
+  await checkTotals(db, 0, 0, 0);
+  await send('presence', alice);
+  const search = await send('random', eve, { playerKey: eveKey });
+  await checkTotals(db, 0, 0, 0);
+  await send('leave', eve, { code: search.code });
+  await play(await start(aliceKey, bobKey), [0, 3]);
+  t.mock.timers.tick(5_000);
+  await send('leave', alice);
+  await checkTotals(db, 0, 0, 0);
+
+  for (const keys of [[], [aliceKey], [undefined, bobKey]]) {
+    const state = await play(await start(...keys), [0, 3, 1, 4]);
+    t.mock.timers.tick(2_000);
+    const finished = await play(state, [2]);
+    assert.equal(finished.scores.X, 1);
+    await checkTotals(db, 0, 0, 0);
+    await send('leave', bob);
+  }
+});
+
+test('totals record a raced winning move once, then time a rematch draw separately', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100_000 });
+  const { db, send, start, play, race } = fixture(t);
+  const first = await start(aliceKey, bobKey);
+  await send('move', bob, { cell: 0, revision: first.revision }, 409);
+  t.mock.timers.tick(7_000);
+  const state = await play(first, [0, 3, 1, 4]);
+  t.mock.timers.tick(5_999);
+  await checkTotals(db, 0, 0, 0);
+  const win = () => send('move', alice, { cell: 2, revision: state.revision }, null);
+  const outcomes = await race(win, win);
+  assert.deepEqual(outcomes.map(r => r.status).sort(), [200, 409]);
+  assert.equal((await win()).status, 409);
+  await checkTotals(db, 2, 1, 5);
+
+  t.mock.timers.tick(8_000);
+  await send('rematch', alice);
+  const second = await send('rematch', bob);
+  assert.equal(second.you, 'X');
+  t.mock.timers.tick(4_000);
+  const last = await play(second, [0, 1, 2, 4, 3, 5, 7, 6]);
+  t.mock.timers.tick(3_000);
+  assert.equal((await play(last, [8])).scores.draw, 1);
+  await checkTotals(db, 2, 2, 8);
+  await send('leave', alice);
+  await checkTotals(db, 2, 2, 8);
+});
+
+test('unique browsers persist across new room codes, seat tokens and game modes', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100_000 });
+  const { db, send, start, play } = fixture(t);
+  const opening = await play(await start(aliceKey, bobKey), [0]);
+  t.mock.timers.tick(2_000);
+  await play(opening, [3, 1, 4, 2]);
+  await send('leave', bob);
+  await checkTotals(db, 2, 1, 2);
+
+  // Alice returns with a new seat token. Eve is the only new browser.
+  const returning = '1'.repeat(64);
+  const { code } = await send('random', returning, { playerKey: aliceKey });
+  t.mock.timers.tick(6_000);
+  let game = await send('random', eve, { playerKey: eveKey });
+  for (const [i, cell] of [0, 3, 1, 4, 2].entries()) {
+    if (i) t.mock.timers.tick(1_000);
+    game = await send('move', i % 2 ? eve : returning, { code, cell, revision: game.revision });
+  }
+  await send('leave', eve, { code });
+  await checkTotals(db, 3, 2, 6);
+});
 
 test('reject invalid actions, malformed tokens, invalid names and foreign origins', async t => {
   const { send } = fixture(t);

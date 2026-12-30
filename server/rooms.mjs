@@ -22,7 +22,7 @@ function snapshot(code, revision, you, game, now) {
   const other = seats[opposite(you)];
   return reply({
     code, revision, you, scores, board, ready, round, random: game.random === true,
-    resultId: game.resultId,
+    resultId: game.resultId, elapsedMs: game.elapsedMs,
     players: { X: seats.X.name, O: seats.O?.name ?? null },
     opponentOnline: !!other && now - other.seen < ONLINE,
   });
@@ -80,7 +80,33 @@ async function presence(db, id, now) {
   return reply(counts.results[0]);
 }
 
-async function match(db, id) {
+export function getTotals(db) {
+  return db.prepare(`SELECT
+    (SELECT COUNT(*) FROM players) AS players,
+    COALESCE((SELECT rounds FROM totals WHERE id = 1), 0) AS rounds,
+    COALESCE((SELECT CAST(elapsed_ms / 1000 AS INTEGER) FROM totals WHERE id = 1), 0) AS seconds`)
+    .bind().first();
+}
+
+async function saveResult(db, update, code, game) {
+  // The unique result ID guards every dependent write. If another move won
+  // the race, none of these statements can count the losing request.
+  const guard = `EXISTS (SELECT 1 FROM rooms WHERE code = ? AND json_extract(data, '$.resultId') = ?)`;
+  const participant = seat => db.prepare(`INSERT OR IGNORE INTO players (id)
+    SELECT ? WHERE ${guard}`).bind(seat.player, code, game.resultId);
+  const [write] = await db.batch([
+    update,
+    participant(game.seats.X),
+    participant(game.seats.O),
+    db.prepare(`INSERT INTO totals (id, rounds, elapsed_ms)
+      SELECT 1, 1, ? WHERE ${guard}
+      ON CONFLICT(id) DO UPDATE SET rounds = rounds + 1, elapsed_ms = elapsed_ms + excluded.elapsed_ms`)
+      .bind(game.elapsedMs, code, game.resultId),
+  ]);
+  return write;
+}
+
+async function match(db, id, player) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const now = Date.now();
     const prior = await db.prepare(`SELECT code, revision, data ${randomRooms} AND ${ownSeat} LIMIT 1`)
@@ -94,7 +120,7 @@ async function match(db, id) {
       .bind(now).first();
     if (row) {
       const game = JSON.parse(row.data);
-      game.seats.O = { id, name: 'Owl', seen: now };
+      game.seats.O = { id, player, name: 'Owl', seen: now };
       const write = await db.prepare(`UPDATE rooms SET revision = revision + 1, expires = ?, data = ?
         WHERE code = ? AND data = ? AND expires > ?
         AND NOT EXISTS (SELECT 1 ${randomRooms} AND ${ownSeat})`)
@@ -102,7 +128,7 @@ async function match(db, id) {
       if (write.meta.changes) return snapshot(row.code, row.revision + 1, 'O', game, now);
     } else {
       const code = newCode();
-      const game = { ...newGame({ id, name: 'Fox', seen: now }), random: true };
+      const game = { ...newGame({ id, player, name: 'Fox', seen: now }), random: true };
       // Check again inside the write. Two simultaneous arrivals cannot both
       // start waiting, even if both read an empty queue above.
       const write = await db.prepare(`INSERT OR IGNORE INTO rooms (code, revision, expires, data)
@@ -112,6 +138,11 @@ async function match(db, id) {
     }
   }
   return error(409, 'Lots of players just joined. Please try again.');
+}
+
+async function digest(value) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value.toLowerCase()));
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
 }
 
 export async function handleRoom(request, db) {
@@ -132,16 +163,24 @@ export async function handleRoom(request, db) {
       !Number.isSafeInteger(revision) || revision < 1)) return error(400, 'Invalid move or revision.');
 
   // Store only a digest of each anonymous visitor or seat token.
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token.toLowerCase()));
-  const id = btoa(String.fromCharCode(...new Uint8Array(digest)));
+  const id = await digest(token);
   if (action === 'presence') return presence(db, id, Date.now());
+  // This optional, device-local value cannot grant a seat. Older clients and
+  // the automated public smoke test play normally without entering the totals.
+  let player;
+  if ((newRoom || action === 'join') && body.playerKey !== undefined) {
+    if (typeof body.playerKey !== 'string' || !/^[a-f0-9]{64}$/i.test(body.playerKey)) {
+      return error(400, 'Invalid browser key.');
+    }
+    player = await digest('player:' + body.playerKey);
+  }
   const badName = () => error(400, 'Use a name between 1 and 24 characters.');
   if (newRoom) {
     if (action === 'create' && !validName) return badName();
     const now = Date.now();
     await db.prepare(`DELETE FROM rooms WHERE code IN
       (SELECT code FROM rooms WHERE expires <= ? ORDER BY expires LIMIT 32)`).bind(now).run();
-    return action === 'random' ? match(db, id) : create(db, { id, name, seen: now }, now);
+    return action === 'random' ? match(db, id, player) : create(db, { id, player, name, seen: now }, now);
   }
 
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -157,7 +196,7 @@ export async function handleRoom(request, db) {
       if (seats.O) return error(409, 'This room is full.');
       if (!validName) return badName();
       you = 'O';
-      seats.O = { id, name, seen: now };
+      seats.O = { id, player, name, seen: now };
       changed = true;
     }
     if (!you) return error(403, 'This player is not in the room.');
@@ -175,12 +214,14 @@ export async function handleRoom(request, db) {
       if (result(board)) return error(409, 'The round is over.');
       if ((board.filter(Boolean).length % 2 ? 'O' : 'X') !== you) return error(409, 'Wait for your turn.');
       if (board[cell]) return error(409, 'That square is taken.');
+      game.started ??= now;
       board[cell] = you;
       const outcome = result(board);
       if (outcome) {
         scores[outcome]++;
         // Both tabs can recognize one result without saving an invite or seat key.
         game.resultId = crypto.randomUUID();
+        game.elapsedMs = Math.max(0, now - game.started);
       }
       changed = true;
     }
@@ -202,6 +243,8 @@ export async function handleRoom(request, db) {
         game.ready = { X: false, O: false };
         game.round++;
         delete game.resultId;
+        delete game.started;
+        delete game.elapsedMs;
       }
     }
 
@@ -211,9 +254,11 @@ export async function handleRoom(request, db) {
       // Compare data too: independent heartbeats share a revision. Retry on a race
       // so neither a presence update nor a competing move silently overwrites another.
       const lifetime = game.random && !seats.O ? ONLINE : TTL;
-      const write = await db.prepare(`UPDATE rooms SET revision = ?, expires = ?, data = ?
+      const update = db.prepare(`UPDATE rooms SET revision = ?, expires = ?, data = ?
         WHERE code = ? AND revision = ? AND data = ?`)
-        .bind(next, now + lifetime, JSON.stringify(game), code, row.revision, row.data).run();
+        .bind(next, now + lifetime, JSON.stringify(game), code, row.revision, row.data);
+      const counted = action === 'move' && game.resultId && seats.X.player && seats.O?.player;
+      const write = counted ? await saveResult(db, update, code, game) : await update.run();
       if (!write.meta.changes) continue;
     }
     return snapshot(code, next, you, game, now);

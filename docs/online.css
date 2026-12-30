@@ -51,6 +51,26 @@ html:not([data-rooms]) .online-info,
 }
 #live-counts strong { font-weight: 700; -webkit-text-stroke: .6px; }
 #live-counts svg { width: 18px; height: 18px; margin-right: 2px; }
+#community {
+  width: min(92vw, 410px);
+  margin: 0 0 15px;
+  color: #4a4169;
+  font-size: .9rem;
+}
+.record-line {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.record-line span + span { border-left: 2px solid #beb2e5; }
+.record-line strong {
+  display: block;
+  font-size: 1.2rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: .5px;
+}
 #lobby {
   display: grid;
   grid-template-columns: min(21vw, 255px) minmax(345px, 410px) min(21vw, 255px);

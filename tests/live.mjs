@@ -37,14 +37,25 @@ for (const script of ['engine', 'game', 'online', 'milestones']) {
 }
 console.log('The lobby and scripts are available to visitors without a login.');
 
-for (const stat of ['online', 'waiting']) {
+const stats = await request('/api/stats');
+assert.match(stats.headers.get('content-type'), /^application\/json/);
+assert.match(stats.headers.get('cache-control'), /no-store/);
+const totals = await stats.json();
+assert.deepEqual(Object.keys(totals).sort(), ['players', 'rounds', 'seconds']);
+for (const value of Object.values(totals)) assert.ok(Number.isSafeInteger(value) && value >= 0);
+
+// Public counts can change between requests while real players are playing.
+for (const [stat, label] of Object.entries({
+  online: 'Players online', waiting: 'Waiting for random match',
+  players: 'Total players', rounds: 'Rounds played', seconds: 'Time played',
+})) {
   const badge = await request('/api/badge?stat=' + stat);
   assert.match(badge.headers.get('content-type'), /^image\/svg\+xml/i);
   assert.match(badge.headers.get('cache-control'), /no-cache/);
-  const label = stat === 'online' ? 'Players online' : 'Waiting for random match';
-  assert.match(await badge.text(), new RegExp('<title>' + label + ': [0-9]+</title>'));
+  const value = stat === 'seconds' ? '[0-9]+(?:s|m [0-9]+s|h [0-9]+m)' : '[0-9]+';
+  assert.match(await badge.text(), new RegExp('<title>' + label + ': ' + value + '</title>'));
 }
-console.log('Both public README badges serve current player counts.');
+console.log('The public stats endpoint and all five README badges are available.');
 
 // The client can fall back to a beep, so check that each real clip is deployed.
 for (const result of ['win', 'loss', 'draw']) {
@@ -55,6 +66,7 @@ for (const result of ['win', 'loss', 'draw']) {
 console.log('The draw animation and all three sound effects are available.');
 
 try {
+  // Omit playerKey on both seats so this check cannot inflate public totals.
   const room = await play(host, 'create', { name: 'Test X' });
   code = room.code;
   assert.equal(room.random, false, 'Invite rooms must stay out of matchmaking');

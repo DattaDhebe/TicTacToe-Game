@@ -51,7 +51,13 @@
     if (!dialog.open || Number(id('badge-rounds').textContent) !== rounds) {
       throw new Error('Expected exactly ' + rounds + ' completed rounds after sync');
     }
-    await fits('badges', 'badge-case', 'badge-list', 'badge-close');
+    await fits('badges', 'badge-case', 'badge-list', 'badge-close', 'badge-playtime', 'badge-losses', 'badge-draws');
+    if (Number(id('badge-wins').textContent) !== Number(!invite) ||
+        Number(id('badge-losses').textContent) !== Number(!!invite) ||
+        Number(id('badge-draws').textContent) !== rounds - 1 ||
+        id('badge-playtime').textContent === '0:00:00') {
+      throw new Error('Incorrect personal record for ' + player + ' after ' + rounds + ' rounds');
+    }
     const earned = medal => id('badge-list').querySelector('[data-medal="' + medal + '"]').classList.contains('earned');
     // Only the host won. Swapping marks or accepting a rematch cannot move a badge.
     if (!earned('debut') || earned('crown') !== (player === 'host')) {
@@ -139,6 +145,9 @@
     await fits('random-play');
     await checkBadges(2);
     await checkCounts('Lobby', 2, 0);
+    await until('Totals after a win and draw', () => id('total-players').textContent === '2' &&
+      id('total-rounds').textContent === '2' && !['–', '0s'].includes(id('total-time').textContent));
+    await fits('total-players', 'total-rounds', 'total-time');
     await report({ checkpoint: 'lobby' });
     const search = () => {
       id('player-name').value = '';

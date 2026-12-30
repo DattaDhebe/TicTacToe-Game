@@ -3,6 +3,10 @@
 [![Players online](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/api/badge?stat=online)](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)
 [![Waiting for a random match](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/api/badge?stat=waiting)](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)
 
+[![Total players](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/api/badge?stat=players)](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)
+[![Rounds played](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/api/badge?stat=rounds)](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)
+[![Time played](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/api/badge?stat=seconds)](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/)
+
 [![Game tests](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/test.yml)
 [![Online game](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/online.yml/badge.svg?branch=master)](https://github.com/DattaDhebe/TicTacToe-Game/actions/workflows/online.yml)
 
@@ -24,7 +28,7 @@ Click any animation to play. Turn on the speaker in the game to hear each result
 
 ## Milestone badges
 
-Open **Badges** in the game to see your collection, current streak and personal best. Each version has **10 badges** to earn. Try winning on the fifth move to get **High Five**, or hold the unbeaten Hard CPU to a draw for **Diamond Defense**.
+Open **Badges** to see your rounds, wins, losses, draws, playtime, current win streak and best streak. Each version has **10 badges** to earn. Try winning on the fifth move to get **High Five**, or hold the Hard CPU to a draw for **Diamond Defense**.
 
 <p align="center">
   <img src="docs/art/medal-debut.svg" width="11%" alt="Game On" title="Game On · Finish a round">
@@ -57,16 +61,26 @@ Open **Badges** in the game to see your collection, current streak and personal 
 
 </details>
 
-Progress starts with your next completed round and stays in this browser when storage is available. Online and offline collections are separate. Resetting scores keeps badges. Shared-screen play counts toward rounds and draws, and leaves personal wins and streaks unchanged.
+Progress starts with your next completed round and stays in this browser when storage is available. Online and offline collections are separate. Resetting scores keeps badges. Shared-screen play counts toward rounds, draws and playtime. Only games against the CPU affect offline wins, losses and streaks.
 
 ## Play online
 
-The badges above show a snapshot when GitHub loads the images. GitHub can cache them. Click either badge to see the counters in the lobby, which update about every 2.5 seconds while the game is visible. Viewing this README doesn't add you to either count.
+GitHub can cache badge images. Click any of the five counter badges to open the [live lobby](https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/). While the game is visible, the two live counts refresh about every 2.5 seconds. Just reading this page doesn't change any count.
 
 - **Online** counts active multiplayer tabs, including yours, across the lobby, private rooms and random matches. If someone disconnects, their session expires after 25 seconds without a heartbeat.
 - **In random queue** counts only people looking for a random opponent, including you while you search. It usually shows zero or one because the next player starts a match immediately. Private invites never enter this queue.
 
-If the counters lose connection, they show dashes until the next successful update. You can keep playing if the board is connected.
+### Online records since 30 December 2026
+
+The lobby refreshes the following totals every 30 seconds. A dash means the server couldn't supply a count.
+
+| Record | What counts |
+| --- | --- |
+| Total players | Each browser profile that finishes an online round counts once. Changing devices, clearing storage or blocking it can make a returning player count again. |
+| Rounds played | Each completed private or random round counts once, including draws and rematches. |
+| Time played | The time from the first move to the last, including pauses between turns. A 30-second game adds 30 seconds for the whole match. |
+
+Waiting in the lobby, unfinished rounds, offline play and automated release checks are excluded. Earlier games had no shared history to import.
 
 ### Play with a random player
 
@@ -141,7 +155,7 @@ In solo play, press **Enter** for the coin toss. The winner takes X and goes fir
 | [docs/index.html](docs/index.html) · [style.css](docs/style.css) | Board, dialogs, keyboard focus and responsive layout |
 | [docs/game.js](docs/game.js) | Turns, CPU timer, hints, undo, sound and score storage |
 | [docs/milestones.js](docs/milestones.js) · [milestones.css](docs/milestones.css) | Personal challenge progress, unlocks and badge collections |
-| [server/badges.mjs](server/badges.mjs) | Public SVG badges for active players and the random queue |
+| [server/badges.mjs](server/badges.mjs) | Public SVG badges for live counts and online records |
 | [docs/online.js](docs/online.js) · [online.css](docs/online.css) | Lobby, matchmaking, invites, reconnects and shared scores |
 | [server/rooms.mjs](server/rooms.mjs) · [schema.sql](server/schema.sql) | Room API, turn validation, storage and expiry |
 | [docs/engine.js](docs/engine.js) | Win detection, move selection and minimax search |
@@ -182,11 +196,13 @@ GitHub Pages serves the offline game and links to a separate [multiplayer servic
 
 The multiplayer host serves the files from `docs/` at its root with `data-rooms="true"` on the HTML element. It routes same-origin `POST /api/room` requests to `handleRoom(request, db)` with a Cloudflare D1 database initialized from [server/schema.sql](server/schema.sql). Deploy the matching client and server together. Update the Online link and live test URL if you host your own copy.
 
-If upgrading an existing rooms-only database, apply just the `presence` table and `presence_expiry` index from the schema before deploying. The `presence` action uses a separate anonymous tab key. The server stores its digest and expiry, and returns only the two counts. Reloading a tab with session storage enabled keeps the count stable.
+If upgrading a rooms-only database, add the `presence` table and `presence_expiry` index as well as the two tables for online records. The `presence` action uses a separate anonymous tab key. The server stores its digest and expiry, and returns only the two counts. Reloading a tab with session storage enabled keeps the count stable.
 
-Serve `GET` and `HEAD` on `/api/badge?stat=online` and `/api/badge?stat=waiting` with [handleBadge](server/badges.mjs). The SVG badges use the same read-only count query as the lobby. They never create players or keep sessions alive. Point both badge images at your own service if you fork the game.
+Serve `GET` and `HEAD` on `/api/badge?stat=online` with [handleBadge](server/badges.mjs). Supported stats are `online`, `waiting`, `players`, `rounds` and `seconds`. Serve `GET /api/stats` with the JSON result of `getTotals(db)` from [rooms.mjs](server/rooms.mjs). These requests never create players or keep sessions alive. Point all five badge images at your own service if you fork the game.
 
-The server checks each move and room revision before writing. The foreground game polls about once per second and backs off after network errors. The invitation contains the room code. Each tab keeps its own player key in session storage when available. Room records hold nicknames or aliases, player key digests, board state, scores, rematch votes and activity times. Expired rooms stop accepting requests and are removed in batches as new rooms are created.
+For an existing installation with presence tracking, apply the new `players` and `totals` table definitions from the schema before updating the server. The browser generates a random identifier when entering a game and keeps it in local storage when possible. The server stores its digest for counting repeat players. It records both participants and the round duration in the same transaction as the final move when both clients supply identifiers. The public totals contain no names or identifiers.
+
+The server checks each move and room revision before writing. The foreground game polls about once per second and backs off after network errors. The invitation contains the room code. Each tab keeps its own seat token in session storage when available. Room records hold nicknames or aliases, seat and player digests, board state, scores, rematch votes and activity times. Expired rooms stop accepting requests and are removed in batches as new rooms are created.
 
 The `random` action pairs the next two players who opt in. A waiting seat expires after 25 seconds without a check-in. Once paired, the normal two-hour room lifetime applies. A private invite cannot claim a random seat.
 

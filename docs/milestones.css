@@ -37,16 +37,21 @@
 #badge-close { padding: 0; font-size: 26px; width: 42px; min-height: 42px; border-radius: 50%; }
 .badge-body { overflow: auto; overscroll-behavior: contain; padding: 18px; }
 .badge-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 10px 0;
   background: #e7e3ff;
   border-radius: 15px;
   font-size: .9rem;
   text-align: center;
 }
+.badge-stats > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: baseline;
+  padding: 10px 0;
+}
+.badge-stats > div + div { border-top: 2px solid #c9c1f2; }
 .badge-stats span + span { border-left: 2px solid #c9c1f2; }
-.badge-stats strong { display: block; font-size: 1.35rem; }
+.badge-stats strong { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #badge-list {
   padding: 0;
   margin: 16px 0 0;
@@ -120,6 +125,9 @@
   .badge-body { padding: 12px; }
   .badge-head { padding: 9px 14px; }
   .badge-stats { font-size: .875rem; }
+  .badge-stats > div { padding: 8px 0; }
+  .badge-stats strong { font-size: 1.1rem; }
+  #badge-playtime { font-size: 1rem; }
   #badge-list li { padding: 10px; }
 }
 @media (max-width: 365px) {
