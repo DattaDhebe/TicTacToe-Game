@@ -3,6 +3,8 @@
 
   const byId = id => document.getElementById(id);
   const board = byId('board');
+  const isOnline = document.documentElement.dataset.rooms === 'true';
+  let rooms;
   const level = byId('level');
   const sound = byId('sound');
   const confirmation = byId('confirm');
@@ -54,6 +56,7 @@
   }
 
   window.addEventListener('storage', event => {
+    if (isOnline) return;
     if (event.key === null) scores.clear();
     else if (event.key.startsWith(storagePrefix)) scores.delete(event.key.slice(storagePrefix.length));
     else return;
@@ -119,6 +122,10 @@
       status.textContent = single ? (waiting ? 'Thinking…' : 'Your turn') : turn + '’s turn';
     }
 
+    drawBoard(squares, turn, end, waiting);
+  }
+
+  function drawBoard(squares, turn, end, waiting) {
     cells.forEach((cell, i) => {
       const mark = squares[i];
       cell.setAttribute('aria-disabled', !!(mark || waiting || end));
@@ -159,7 +166,9 @@
   }
 
   function play(index) {
-    if (cells[index].getAttribute('aria-disabled') === 'false') place(index);
+    if (cells[index].getAttribute('aria-disabled') !== 'false') return;
+    if (isOnline) rooms.play(index);
+    else place(index);
   }
 
   function newRound() {
@@ -236,7 +245,8 @@
 
   document.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat ||
-        event.target === level || document.querySelector('dialog[open]')) return;
+        event.target === level || event.target instanceof HTMLInputElement ||
+        document.querySelector('dialog[open]') || (isOnline && byId('online-panel').hidden)) return;
     if (/^[1-9]$/.test(event.key)) {
       const i = Number(event.key) - 1;
       cells[i].focus();
@@ -257,5 +267,9 @@
     }
   });
 
-  render();
+  if (isOnline) {
+    rooms = startOnlineGame({ drawBoard, confirmAction, effect });
+  } else {
+    render();
+  }
 })();

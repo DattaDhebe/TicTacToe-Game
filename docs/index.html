@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e7e3ff">
-  <meta name="description" content="Play Tic Tac Toe against a friend or a computer with three skill levels. Try a hint, undo a move, or challenge the unbeatable opponent.">
+  <meta name="description" content="Play Tic Tac Toe online by private invite, share one screen or challenge three CPU levels.">
   <title>Tic Tac Toe · Dhebe Arcade</title>
   <link rel="icon" href="art/controller.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="online.css">
   <script defer src="engine.js"></script>
+  <script defer src="online.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -18,6 +20,9 @@
     <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .3-1 1.7m0 3.5v.1"/></symbol>
     <symbol id="bot" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 7V3m-1 0h2M2 12v3m20-3v3M9 12v2m6-2v2"/></symbol>
     <symbol id="friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 6.7M18 15q4 1 4 5"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></symbol>
+    <symbol id="links" viewBox="0 0 24 24"><path d="m9 15 6-6M7 11l-3 3a4.24 4.24 0 0 0 6 6l3-3m-2-10 3-3a4.24 4.24 0 0 1 6 6l-3 3"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
     <symbol id="bars" viewBox="0 0 24 24"><path d="M5 19v-4m7 4V9m7 10V4" stroke-width="4"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="back" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h9q8 0 8 8"/></symbol>
@@ -58,6 +63,7 @@
       <div class="modes" role="group" aria-label="Game mode">
         <button id="cpu" aria-pressed="true"><svg aria-hidden="true"><use href="#bot"/></svg>vs CPU</button>
         <button id="local" aria-pressed="false"><svg aria-hidden="true"><use href="#friends"/></svg>2 Players</button>
+        <a id="online" href="https://dhebe-tic-tac-toe.magicfoam4.chatgpt.site/" target="_blank" rel="noopener noreferrer" aria-label="Play online with a friend (opens in a new tab)"><svg aria-hidden="true"><use href="#globe"/></svg>Online</a>
       </div>
       <label id="difficulty">
         <svg aria-hidden="true"><use href="#bars"/></svg>
@@ -68,6 +74,44 @@
         </select>
         <svg aria-hidden="true"><use href="#down"/></svg>
       </label>
+    </div>
+
+    <section id="lobby" aria-labelledby="lobby-title" hidden>
+      <img src="art/x.svg" alt="" class="lobby-hero">
+      <div class="room-card">
+        <h2 id="lobby-title">Play online</h2>
+        <p class="subtitle">One friend. Two screens. Three in a row.</p>
+        <form id="room-form">
+          <label for="player-name">Your nickname</label>
+          <input id="player-name" maxlength="24" autocomplete="nickname" placeholder="Enter a name" required>
+          <div id="create-options">
+            <button id="create-room" class="primary" type="button"><svg aria-hidden="true"><use href="#globe"/></svg>Create room</button>
+            <span class="divider">or join a friend</span>
+          </div>
+          <label for="room-input">Room code</label>
+          <div class="join-row">
+            <input id="room-input" placeholder="10 letters or digits" maxlength="32" spellcheck="false" autocapitalize="characters" autocomplete="off">
+            <button id="join-room" type="submit">Join</button>
+          </div>
+          <button id="other-room" type="button" class="text-action" hidden>Use a different room</button>
+          <p id="room-error" role="alert" hidden></p>
+        </form>
+        <p class="privacy">Only share the invite with your friend. Rooms expire after two hours of inactivity.</p>
+      </div>
+      <img src="art/o.svg" alt="" class="lobby-hero">
+    </section>
+    <a id="offline-link" href="https://dattadhebe.github.io/TicTacToe-Game/" hidden>Play against the CPU or on one screen</a>
+    <div id="online-panel" hidden>
+      <div class="room-tools">
+        <button id="copy-code" aria-label="Copy room code" title="Copy room code">
+          <span id="room-code"></span><svg aria-hidden="true"><use href="#copy"/></svg>
+        </button>
+        <button id="copy-link" class="primary"><svg aria-hidden="true"><use href="#links"/></svg>Copy link</button>
+        <button id="share-room" hidden>Share</button>
+      </div>
+      <div id="copy-result" role="status" hidden></div>
+      <input id="manual-copy" aria-label="Select and copy this invitation" readonly hidden>
+      <p id="connection" role="status"></p>
     </div>
 
     <div id="stage" data-active="X">
@@ -87,6 +131,10 @@
       <div id="board" role="group" aria-label="Tic Tac Toe board, squares 1 to 9"></div>
       <span class="sr-only" id="announcement" aria-live="polite"></span>
     </div>
+    <div id="room-actions" hidden>
+      <button id="rematch" class="primary" hidden>Rematch</button>
+      <button id="leave-room">Leave room</button>
+    </div>
     <div class="actions">
       <button id="undo" disabled><svg aria-hidden="true"><use href="#back"/></svg>Undo</button>
       <button id="round"><svg aria-hidden="true"><use href="#restart"/></svg><span>New round</span></button>
@@ -94,6 +142,7 @@
     </div>
     <div class="tally">
       <span>Draws <strong id="draws">0</strong></span>
+      <span id="round-number" hidden></span>
       <button id="reset">Reset scores</button>
     </div>
   </main>
@@ -101,10 +150,12 @@
   <dialog id="instructions" aria-labelledby="instructions-title">
     <h2 id="instructions-title">How to play</h2>
     <p>Get three marks in a row across, down or diagonally. X always plays first. A full board without a line is a draw.</p>
-    <p><b>vs CPU</b> gives you X. Easy plays randomly, Medium takes wins and blocks threats, and Hard plays perfectly. Choose <b>2 Players</b> to share a screen.</p>
+    <p><b>Online</b> opens private rooms. Choose a nickname, create a room and send the link or code to a friend. Both players choose Rematch to play again and swap sides. Leaving ends the room for both.</p>
+    <p class="offline-info"><b>vs CPU</b> gives you X. Easy plays randomly, Medium takes wins and blocks threats, and Hard plays perfectly. Choose <b>2 Players</b> to share a screen.</p>
     <p>Tap a square or use <kbd>1</kbd>–<kbd>9</kbd> in reading order. Use the arrow keys to move, then press Enter or Space.</p>
-    <p><b>Hint</b> highlights a strong move. <b>Undo</b> takes back your last move and any CPU reply before the round ends.</p>
-    <p>Scores are separate for each difficulty and two-player mode. They stay in this browser when storage is available.</p>
+    <p class="offline-info"><b>Hint</b> highlights a strong move. <b>Undo</b> takes back your last move and any CPU reply before the round ends.</p>
+    <p class="offline-info">Scores are separate for each difficulty and two-player mode. They stay in this browser when storage is available.</p>
+    <p class="online-info">Your nickname, moves and scores are shared with your opponent. Keep this tab open to reconnect after a network interruption. A refresh in the same tab also works with session storage enabled.</p>
     <form method="dialog"><button class="primary">Got it</button></form>
   </dialog>
   <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">

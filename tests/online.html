@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Online game checks</title>
+<iframe title="Game under test" width="1024" height="768"></iframe>
+<script>
+  // Each player runs this same script in a different browser profile.
+  const invite = new URLSearchParams(location.search).get('invite');
+  const player = invite ? 'guest' : 'host';
+  const frame = document.querySelector('iframe');
+  const id = name => frame.contentDocument.getElementById(name);
+  const cell = n => id('board').querySelectorAll('.cell')[n - 1];
+  const occupied = n => cell(n).classList.contains('occupied');
+  const count = () => id('board').querySelectorAll('.occupied').length;
+  const report = data => fetch('/report', {
+    method: 'POST', body: JSON.stringify({ player, ...data }),
+  });
+
+  async function until(step, condition) {
+    const deadline = Date.now() + 12000;
+    while (!condition()) {
+      if (Date.now() >= deadline) {
+        const message = id('room-error').textContent || id('status').textContent;
+        throw new Error(step + ' timed out. ' + message);
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  }
+
+  function load(url) {
+    return new Promise(resolve => {
+      frame.onload = resolve;
+      if (url) frame.src = url;
+      else frame.contentWindow.location.reload();
+    });
+  }
+
+  async function run() {
+    await load(invite ? '/#room=' + invite : '/');
+    const name = id('player-name');
+    name.value = invite ? 'Guest' : 'Host';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    if (invite) {
+      await until('Invite prefill', () => id('room-input').value === invite);
+      id('join-room').click();
+    } else {
+      id('create-room').click();
+    }
+    const code = () => id('room-code').textContent.trim();
+    const inRoom = () => !id('online-panel').hidden && code().length === 10;
+    await until('Room entry', () => inRoom() && (!invite || code() === invite));
+    if (!invite) await report({ invite: code() });
+
+    // Reload on the guest's second turn. The host cannot advance while O reconnects.
+    const moves = [1, 2, 5, 4, 9];
+    for (const [i, square] of moves.entries()) {
+      if (i === 3 && invite) {
+        await load();
+        await until('Guest reconnect', () => inRoom() && code() === invite &&
+          count() === 3 && moves.slice(0, 3).every(occupied));
+      }
+      if (i % 2 === (invite ? 1 : 0)) {
+        await until('Turn on ' + square, () => cell(square).getAttribute('aria-disabled') === 'false');
+        cell(square).click();
+      }
+      await until('Synced square ' + square, () => occupied(square));
+    }
+
+    const score = mark => Number(id(mark + '-score').textContent);
+    await until('Diagonal win', () => count() === 5 && score('x') === 1 && score('o') === 0 &&
+      [1, 5, 9].every(n => cell(n).classList.contains('won')));
+    const rematch = id('rematch');
+    await until('Rematch offer', () => !rematch.hidden && !rematch.disabled &&
+      (!invite || rematch.textContent.trim() === 'Accept rematch'));
+    rematch.click();
+    // By the time the host polls, the guest might have made the opening move.
+    await until('Players swap marks', () => score('x') === 0 && score('o') === 1);
+    if (invite) {
+      await until('Guest starts', () => count() === 0 && cell(3).getAttribute('aria-disabled') === 'false');
+      cell(3).click();
+    }
+    await until('New round sync', () => count() === 1 && occupied(3));
+    await report({});
+  }
+  run().catch(error => report({ error: error.stack || error.message }));
+</script>

@@ -1,0 +1,192 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { handleRoom } from '../server/rooms.mjs';
+
+const schema = readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8');
+const [alice, bob, eve] = ['a', 'b', 'c'].map(c => c.repeat(64));
+const blank = Array(9).fill('');
+
+function fixture(t) {
+  const sql = new DatabaseSync(':memory:');
+  t.after(() => sql.close());
+  sql.exec(schema);
+  let waitForPeer;
+  const db = {
+    prepare(query) {
+      const stmt = sql.prepare(query);
+      return {
+        bind: (...args) => ({
+          async first() {
+            const row = stmt.get(...args);
+            if (waitForPeer) await waitForPeer();
+            return row;
+          },
+          run: () => ({ meta: stmt.run(...args) }),
+        }),
+      };
+    },
+  };
+
+  // Force both requests to read the same snapshot before either can write.
+  function race(left, right) {
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    waitForPeer = () => {
+      waitForPeer = () => { waitForPeer = null; release(); };
+      return gate;
+    };
+    return Promise.all([left(), right()]);
+  }
+
+  let code;
+  async function send(action, token, data = {}, status = 200) {
+    const response = await handleRoom(new Request('https://game.test/api/room', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://game.test' },
+      body: JSON.stringify({ action, token, code, ...data }),
+    }), db);
+    const text = await response.text();
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.doesNotMatch(text, /[abc]{64}|"id"|"seen"|"token"/);
+    const obj = JSON.parse(text);
+    if (response.status !== 200) assert.deepEqual(Object.keys(obj), ['error']);
+    if (status === null) return { status: response.status, ...obj };
+    assert.equal(response.status, status, text);
+    if (action === 'create' && status === 200) code = obj.code;
+    return obj;
+  }
+
+  async function start() {
+    await send('create', alice, { name: 'Alice' });
+    return send('join', bob, { name: 'Bob' });
+  }
+  async function play(state, cells) {
+    for (const cell of cells) {
+      const side = state.board.filter(Boolean).length % 2 ? 'O' : 'X';
+      state = await send('move', state.players[side] === 'Alice' ? alice : bob, { cell, revision: state.revision });
+    }
+    return state;
+  }
+  return { sql, send, start, race, play };
+}
+
+test('reject invalid actions, malformed tokens, invalid names and foreign origins', async t => {
+  const { send } = fixture(t);
+  await send('invalid', alice, {}, 400);
+  await send('create', 'bad', { name: 'Alice' }, 400);
+  for (const name of [' ', 'x'.repeat(25), 'a\nb', 42]) await send('create', alice, { name }, 400);
+  await send('sync', alice, { code: '123' }, 400);
+  const response = await handleRoom(new Request('https://game.test/api/room', {
+    method: 'POST', headers: { Origin: 'https://elsewhere.test' },
+  }));
+  assert.equal(response.status, 403);
+});
+
+test('private seats, waiting for O, reconnects and leaving', async t => {
+  const { send, sql } = fixture(t);
+  const first = await send('create', alice, { name: ' Alice ' });
+  assert.match(first.code, /^[A-HJ-NP-Z2-9]{10}$/);
+  assert.deepEqual(first.players, { X: 'Alice', O: null });
+  assert.equal(first.opponentOnline, false);
+  assert.deepEqual(await send('join', alice), first);
+  await send('move', alice, { cell: 0, revision: first.revision }, 409);
+  const joined = await send('join', bob, { code: first.code.toLowerCase(), name: 'Bob' });
+  assert.equal(joined.you, 'O');
+  assert.equal(joined.opponentOnline, true);
+  assert.deepEqual(await send('join', bob, { name: 'Renamed' }), joined);
+  assert.doesNotMatch(sql.prepare('SELECT data FROM rooms').get().data, /[abc]{64}/);
+  await send('join', eve, { name: 'Eve' }, 409);
+  for (const action of ['sync', 'rematch', 'move', 'leave']) {
+    await send(action, eve, { revision: joined.revision, cell: 0 }, 403);
+  }
+  assert.deepEqual(await send('leave', bob), { closed: true });
+  await send('sync', alice, {}, 404);
+});
+
+test('only one simultaneous join and one simultaneous move succeed', async t => {
+  const { send, race } = fixture(t);
+  await send('create', alice, { name: 'Alice' });
+  const joins = await race(...[bob, eve].map(token => () => send('join', token, { name: 'Guest' }, null)));
+  assert.deepEqual(joins.map(j => j.status).sort(), [200, 409]);
+  const { revision } = await send('sync', alice);
+  const moves = await race(...[0, 1].map(cell => () => send('move', alice, { revision, cell }, null)));
+  assert.deepEqual(moves.map(m => m.status).sort(), [200, 409]);
+  const state = await send('sync', alice);
+  assert.equal(state.revision, revision + 1);
+  assert.deepEqual(state.board.filter(Boolean), ['X']);
+});
+
+test('validate cells, turn, revision, occupancy and completed rounds', async t => {
+  const { send, start, play } = fixture(t);
+  const startState = await start();
+  const { revision } = startState;
+  for (const cell of [-1, 9, 1.5, '4', null]) await send('move', alice, { cell, revision }, 400);
+  await send('move', alice, { cell: 1 }, 400);
+  await send('move', bob, { cell: 1, revision }, 409);
+  await send('rematch', alice, {}, 409);
+  const state = await play(startState, [4]);
+  await send('move', bob, { cell: 0, revision }, 409);
+  await send('move', bob, { cell: 4, revision: state.revision }, 409);
+  const won = await play(state, [1, 0, 2, 8]);
+  await send('move', bob, { cell: 3, revision: won.revision }, 409);
+  assert.deepEqual((await send('sync', alice)).scores, { X: 1, O: 0, draw: 0 });
+});
+
+test('both votes are required, seats alternate, player wins and draws persist', async t => {
+  const { send, start, play, race } = fixture(t);
+  const win = await play(await start(), [0, 3, 1, 4, 2]);
+  const vote = await send('rematch', alice, { revision: win.revision });
+  assert.deepEqual(vote.ready, { X: true, O: false });
+  assert.deepEqual(await send('rematch', alice, { revision: win.revision }), vote);
+  const second = await send('rematch', bob, { revision: vote.revision });
+  assert.equal(second.you, 'X');
+  assert.equal(second.round, 2);
+  assert.deepEqual(second.players, { X: 'Bob', O: 'Alice' });
+  assert.deepEqual(second.ready, { X: false, O: false });
+  assert.deepEqual(second.scores, { X: 0, O: 1, draw: 0 });
+  assert.deepEqual(second.board, blank);
+  const draw = await play(second, [0, 1, 2, 4, 3, 5, 7, 6, 8]);
+  await send('rematch', bob, { revision: win.revision }, 409);
+  await race(...[alice, bob].map(token => () => send('rematch', token, { revision: draw.revision })));
+  const third = await send('sync', alice);
+  assert.equal(third.round, 3);
+  assert.equal(third.you, 'X');
+  assert.deepEqual(third.scores, { X: 1, O: 0, draw: 1 });
+});
+
+test('heartbeats are throttled, survive races and let the same players reconnect', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100_000 });
+  const { send, sql, start, race } = fixture(t);
+  const { revision } = await start();
+  const expires = () => sql.prepare('SELECT expires FROM rooms').get().expires;
+  const initial = expires();
+  t.mock.timers.tick(7900);
+  await send('sync', alice);
+  assert.equal(expires(), initial);
+  t.mock.timers.tick(18_000);
+  assert.equal((await send('sync', alice)).opponentOnline, false);
+  await send('join', eve, { name: 'Eve' }, 409);
+  await send('sync', bob);
+  assert.equal((await send('sync', alice)).opponentOnline, true);
+  t.mock.timers.tick(26_000);
+  await race(() => send('sync', alice), () => send('sync', bob));
+  for (const token of [alice, bob]) {
+    const state = await send('sync', token);
+    assert.equal(state.opponentOnline, true);
+    assert.equal(state.revision, revision);
+  }
+  assert.equal(expires(), initial + 51_900);
+});
+
+test('inactive rooms expire after two hours, with bounded cleanup on creation', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100_000 });
+  const { send, sql, start } = fixture(t);
+  await start();
+  t.mock.timers.tick(7_200_000);
+  await send('sync', alice, {}, 404);
+  const insert = sql.prepare("INSERT INTO rooms VALUES (?, 1, 0, '{}')");
+  for (let i = 0; i < 40; i++) insert.run(String(i));
+  await send('create', bob, { name: 'Bob' });
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM rooms').get().n, 10);
+});

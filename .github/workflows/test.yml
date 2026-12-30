@@ -17,9 +17,12 @@ jobs:
           node-version: 22
       - name: Test terminal play
         run: bash tests/terminal.sh
-      - name: Check the browser controller and game engine
+      - name: Check the browser controller, game engine and room API
         run: |
           node --check docs/game.js
-          node --test tests/engine.test.js
+          node --check docs/online.js
+          node --test tests/*.test.*
       - name: Exercise the HTML game in a temporary Chrome profile
         run: python3 tests/browser.py
+      - name: Play an online match in two isolated Chrome profiles
+        run: node tests/online.mjs
