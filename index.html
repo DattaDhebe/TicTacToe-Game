@@ -61,6 +61,12 @@
   <main>
     <h1><img src="art/title.svg" alt="Tic Tac Toe" width="744" height="132"></h1>
     <noscript>Enable JavaScript to play, or run TicTacToe.sh in Bash.</noscript>
+    <div id="live-counts" class="online-info" role="status" aria-atomic="true" data-state="loading"
+         title="Active multiplayer tabs, including yours. Only unpaired random players are in the queue.">
+      <span><strong id="online-count">–</strong> online</span>
+      <span><svg aria-hidden="true"><use href="#shuffle"/></svg><strong id="waiting-count">–</strong> in random queue</span>
+      <span class="sr-only" id="counts-status">Updating player counts</span>
+    </div>
     <div class="settings">
       <div class="modes" role="group" aria-label="Game mode">
         <button id="cpu" aria-pressed="true"><svg aria-hidden="true"><use href="#bot"/></svg>vs CPU</button>
@@ -261,6 +267,7 @@
     <p>Get three marks in a row across, down or diagonally. X always plays first. A full board without a line is a draw.</p>
     <p><b>Online</b> pairs you with another person who chooses <b>Play with a random player</b>. You can cancel while waiting. To play privately, enter a nickname, create a room and send the link or code to a friend.</p>
     <p class="online-info">Both players choose <b>Rematch</b> to play again and swap sides. Leaving ends the game for both.</p>
+    <p class="online-info"><b>Online</b> counts active multiplayer tabs, including yours. The <b>random queue</b> counts people still looking for a match. Two waiting players are paired automatically.</p>
     <p class="offline-info"><b>vs CPU</b> gives you X. Easy plays randomly, Medium takes wins and blocks threats, and Hard plays perfectly. Choose <b>2 Players</b> to share a screen.</p>
     <p>Tap a square or use <kbd>1</kbd>–<kbd>9</kbd> in reading order. Use the arrow keys to move, then press Enter or Space.</p>
     <p class="offline-info"><b>Hint</b> highlights a strong move. <b>Undo</b> takes back your last move and any CPU reply before the round ends.</p>

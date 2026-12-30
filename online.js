@@ -29,6 +29,46 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
     if (node.textContent !== String(value)) node.textContent = value;
   }
 
+  // A reload or a change of rooms should not count as another player.
+  // Keep this short-lived presence separate from the keys that grant seats.
+  const visitor = read('dhebe:presence') || newToken();
+  remember('dhebe:presence', visitor);
+  let countTimer, countRequest;
+
+  function displayCounts(state, online = '–', waiting = '–') {
+    id('live-counts').dataset.state = state;
+    setText(id('online-count'), online);
+    setText(id('waiting-count'), waiting);
+    setText(id('counts-status'), state === 'live' ? '' : 'Player counts unavailable');
+  }
+
+  // Poll independently so a slow count can never lock the board or delay a move.
+  async function refreshCounts() {
+    clearTimeout(countTimer);
+    countRequest?.abort();
+    const current = countRequest = new AbortController();
+    const timeout = setTimeout(() => current.abort(), 6000);
+    let delay = document.hidden ? 8000 : 2500;
+    try {
+      const response = await fetch('/api/room', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'presence', token: visitor }),
+        cache: 'no-store', signal: current.signal,
+      });
+      const { online, waiting } = await response.json();
+      if (!response.ok || ![online, waiting].every(n => Number.isSafeInteger(n) && n >= 0)) {
+        throw new Error('Player counts unavailable');
+      }
+      if (current === countRequest) displayCounts('live', online, waiting);
+    } catch {
+      if (current === countRequest) displayCounts('unavailable');
+      delay = 8000;
+    } finally {
+      clearTimeout(timeout);
+      if (current === countRequest) countTimer = setTimeout(refreshCounts, delay);
+    }
+  }
+
   const searching = state => state?.random && state.players.O === null;
 
   function showView(state) {
@@ -41,6 +81,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
     document.querySelector('.tally').hidden = !playing;
     id('round-number').hidden = !playing;
     document.body.classList.toggle('in-room', playing);
+    refreshCounts();
   }
 
   function inviteView(code, error = '') {
@@ -295,7 +336,16 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
       'Leave room', () => request('leave'));
   };
   rematch.onclick = () => request('rematch');
-  const reconnect = () => { if (seat && (room || failures)) request('sync'); };
+  const reconnect = () => {
+    refreshCounts();
+    if (seat && (room || failures)) request('sync');
+  };
+  window.addEventListener('offline', () => {
+    clearTimeout(countTimer);
+    countRequest?.abort();
+    countRequest = null;
+    displayCounts('unavailable');
+  });
   window.addEventListener('online', reconnect);
   window.addEventListener('pageshow', event => { if (event.persisted) reconnect(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reconnect(); });

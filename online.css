@@ -19,12 +19,44 @@ html:not([data-rooms]) .online-info,
 [data-rooms] :is(.settings, .offline-info, .actions, #reset),
 [data-rooms] body:not(.in-room) :is(#stage, .tally) { display: none; }
 [data-rooms] header { z-index: 2; }
+[data-rooms] #live-counts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 7px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+  box-shadow: 0 3px 0 var(--ink);
+  background: var(--paper);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+#live-counts > span:not(.sr-only) { display: inline-flex; align-items: center; gap: 5px; }
+#live-counts > span:first-child::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  margin-right: 3px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--o);
+}
+#live-counts:not([data-state="live"]) > span:first-child::before { background: #c9c4da; }
+#live-counts > span:nth-child(2) {
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 2px solid #d4cdea;
+}
+#live-counts strong { font-weight: 700; -webkit-text-stroke: .6px; }
+#live-counts svg { width: 18px; height: 18px; margin-right: 2px; }
 #lobby {
   display: grid;
   grid-template-columns: min(21vw, 255px) minmax(345px, 410px) min(21vw, 255px);
   gap: clamp(15px, 4vw, 80px);
   align-items: center;
-  margin: clamp(25px, 4svh, 50px) 0;
+  margin: clamp(18px, 2.5svh, 32px) 0;
 }
 .lobby-hero { width: 100%; }
 .room-card {
@@ -105,6 +137,8 @@ input::placeholder { color: #766d86; letter-spacing: 0; text-transform: none; }
 #round-number::after { display: none; }
 .in-room .tally { margin-top: 17px; }
 @media (max-width: 760px) {
+  [data-rooms] #live-counts { margin-top: 12px; padding: 6px 12px; font-size: .9rem; }
+  #live-counts > span:nth-child(2) { margin-left: 9px; padding-left: 9px; }
   #online { gap: 5px; padding: 5px 8px; font-size: 15px; }
   .settings { max-width: 100%; flex-wrap: wrap; row-gap: 12px; }
   #lobby { display: block; width: min(92vw, 410px); margin: 18px 0 24px; }
@@ -141,6 +175,7 @@ input::placeholder { color: #766d86; letter-spacing: 0; text-transform: none; }
   .in-room #stage #status { font-size: 14px; padding-inline: 6px; }
 }
 @media (max-width: 350px) {
+  #live-counts svg { display: none; }
   .settings { row-gap: 13px; }
   #room-input { letter-spacing: 0; font-size: 1rem; }
   .join-row { gap: 7px; }
