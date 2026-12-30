@@ -9,6 +9,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
   const codePattern = /^[A-HJ-NP-Z2-9]{10}$/;
   const rematch = id('rematch');
   const lobbyError = id('room-error');
+  const community = id('community');
   const sessionKey = code => 'dhebe:room:' + code;
   const read = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
   function remember(key, value) {
@@ -51,7 +52,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
   }
 
   async function refreshTotals() {
-    if (id('community').hidden || document.hidden) return;
+    if (!community || community.hidden || document.hidden) return;
     try {
       const response = await fetch('/api/stats', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       const { players, rounds, seconds } = await response.json();
@@ -108,7 +109,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
   function showView(state) {
     const playing = !!state && !searching(state);
     id('lobby').hidden = !!state;
-    id('community').hidden = !!state;
+    if (community) community.hidden = !!state;
     if (!state) refreshTotals();
     id('offline-link').hidden = !!state;
     id('searching').hidden = !searching(state);

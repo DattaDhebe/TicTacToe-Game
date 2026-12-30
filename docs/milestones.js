@@ -104,9 +104,12 @@ function startBadges(isOnline) {
     byId('badge-summary').textContent = total === catalog.length ? 'Collection complete!' : button.title;
     byId('badge-rounds').textContent = stats.rounds;
     byId('badge-wins').textContent = stats.wins;
-    byId('badge-losses').textContent = stats.losses;
-    byId('badge-draws').textContent = stats.draws;
-    byId('badge-playtime').textContent = Milestones.formatPlaytime(stats.playtimeMs);
+    // A returning visitor can still have the original collection markup cached.
+    if (byId('badge-playtime')) {
+      byId('badge-losses').textContent = stats.losses;
+      byId('badge-draws').textContent = stats.draws;
+      byId('badge-playtime').textContent = Milestones.formatPlaytime(stats.playtimeMs);
+    }
     byId('badge-best').textContent = stats.best;
     byId('badge-streak').textContent = stats.streak;
     byId('badge-list').replaceChildren(...catalog.map(b => {

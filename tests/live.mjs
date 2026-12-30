@@ -30,8 +30,15 @@ assert.ok(html.includes('id="random-play"') && html.includes('id="cancel-search"
 assert.ok(html.includes('id="online-count"') && html.includes('id="waiting-count"'), 'Live counters are missing');
 assert.ok(html.includes('id="draw-cat"'), 'Draw animation is missing');
 assert.ok(html.includes('id="badge-case"'), 'Milestone collection is missing');
+for (const field of ['total-players', 'total-rounds', 'total-time', 'badge-playtime']) {
+  assert.ok(html.includes('id="' + field + '"'), 'Missing record: ' + field);
+}
+const revision = html.match(/src="game\.js\?v=(\d+)"/)?.[1];
+assert.ok(revision, 'Game script is missing a release number');
 for (const script of ['engine', 'game', 'online', 'milestones']) {
-  const response = await request('/' + script + '.js');
+  const asset = script + '.js?v=' + revision;
+  assert.ok(html.includes('src="' + asset + '"'), 'Mixed game release: ' + script);
+  const response = await request('/' + asset);
   assert.match(response.headers.get('content-type'), /javascript/);
   await response.text();
 }
