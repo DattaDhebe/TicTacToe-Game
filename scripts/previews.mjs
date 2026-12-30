@@ -26,11 +26,13 @@ function motion(result, names) {
   return [...rules, ...frames].join('\n');
 }
 
-// Two copies of a tile slide past at a constant speed without a jump at the seam.
+// Repeat the tile above and below the card so even pieces crossing a seam loop smoothly.
 function shower(result) {
-  return Array.from({ length: 28 }, (_, i) => {
-    const x = 14 + (i * 157 % 391);
-    const y = 10 + (i * 73 % 380);
+  const count = 28;
+  return Array.from({ length: count }, (_, i) => {
+    // Advance by the golden ratio’s fractional part across the card at each vertical step.
+    const x = 15 + Math.floor((i * 0.618034 % 1) * 390);
+    const y = Math.round((i + .5) * 400 / count);
     const color = ['#ff726b', '#69e4c6', '#9e8bff', '#fffdf6'][i % 4];
     let shape = `<rect x="-5" y="-9" width="10" height="18" rx="2" fill="${color}" stroke-width="2"/>`;
     if (result === 'loss') shape = '<path d="M0-9Q14 7 0 8Q-12 7 0-9" fill="#edfaff" stroke="none"/>';
@@ -66,7 +68,7 @@ ${shower(result)}
 </defs>
 <g clip-path="url(#window)" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
   <use href="#card" fill="url(#sky)" stroke="none"/>
-  <g class="fall" opacity=".8"><use href="#drops" y="-400"/><use href="#drops"/></g>
+  <g class="fall" opacity=".8"><use href="#drops" y="-800"/><use href="#drops" y="-400"/><use href="#drops"/><use href="#drops" y="400"/></g>
   <svg x="${(420 - width) / 2}" y="${result === 'draw' ? 10 : 22}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" overflow="visible">
     <g class="face">
 ${art}

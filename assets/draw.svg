@@ -40,39 +40,39 @@
 <rect id="card" x="3" y="3" width="414" height="394" rx="32"/>
 <clipPath id="window"><use href="#card"/></clipPath>
 <g id="drops">
-<g transform="translate(14 10) rotate(0)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(171 83) rotate(53)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(328 156) rotate(106)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(94 229) rotate(159)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(251 302) rotate(212)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(17 375) rotate(265)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(174 68) rotate(318)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(331 141) rotate(371)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(97 214) rotate(424)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(254 287) rotate(477)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(20 360) rotate(530)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(177 53) rotate(583)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(334 126) rotate(636)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(100 199) rotate(689)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(257 272) rotate(742)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(23 345) rotate(795)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(180 38) rotate(848)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(337 111) rotate(901)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(103 184) rotate(954)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(260 257) rotate(1007)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(26 330) rotate(1060)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(183 23) rotate(1113)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(340 96) rotate(1166)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(106 169) rotate(1219)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(263 242) rotate(1272)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(29 315) rotate(1325)"><circle r="8" stroke="#4a6bc6"/></g>
-<g transform="translate(186 388) rotate(1378)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
-<g transform="translate(343 81) rotate(1431)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(15 7) rotate(0)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(256 21) rotate(53)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(107 36) rotate(106)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(348 50) rotate(159)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(199 64) rotate(212)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(50 79) rotate(265)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(291 93) rotate(318)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(142 107) rotate(371)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(383 121) rotate(424)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(234 136) rotate(477)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(85 150) rotate(530)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(326 164) rotate(583)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(177 179) rotate(636)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(28 193) rotate(689)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(269 207) rotate(742)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(120 221) rotate(795)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(361 236) rotate(848)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(212 250) rotate(901)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(63 264) rotate(954)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(304 279) rotate(1007)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(155 293) rotate(1060)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(396 307) rotate(1113)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(247 321) rotate(1166)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(98 336) rotate(1219)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(339 350) rotate(1272)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(190 364) rotate(1325)"><circle r="8" stroke="#4a6bc6"/></g>
+<g transform="translate(41 379) rotate(1378)"><path d="M-7-7 7 7M7-7-7 7" stroke="#ff726b"/></g>
+<g transform="translate(282 393) rotate(1431)"><circle r="8" stroke="#4a6bc6"/></g>
 </g>
 </defs>
 <g clip-path="url(#window)" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
   <use href="#card" fill="url(#sky)" stroke="none"/>
-  <g class="fall" opacity=".8"><use href="#drops" y="-400"/><use href="#drops"/></g>
+  <g class="fall" opacity=".8"><use href="#drops" y="-800"/><use href="#drops" y="-400"/><use href="#drops"/><use href="#drops" y="400"/></g>
   <svg x="50" y="10" width="320" height="264" viewBox="0 0 320 264" overflow="visible">
     <g class="face">
 <ellipse cx="166" cy="244" rx="105" ry="11" fill="#296e7c" stroke="none" opacity=".23"/>
