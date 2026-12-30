@@ -7,12 +7,15 @@
   <meta name="description" content="Play Tic Tac Toe online with a random player or a friend, share one screen or challenge three CPU levels.">
   <title>Tic Tac Toe · Dhebe Arcade</title>
   <link rel="icon" href="art/controller.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="online.css">
-  <link rel="stylesheet" href="reaction.css">
-  <script defer src="engine.js"></script>
-  <script defer src="online.js"></script>
-  <script defer src="game.js"></script>
+  <!-- Bump the shared revision when releasing new markup, styles or scripts. -->
+  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="online.css?v=8">
+  <link rel="stylesheet" href="reaction.css?v=8">
+  <link rel="stylesheet" href="milestones.css?v=8">
+  <script defer src="engine.js?v=8"></script>
+  <script defer src="milestones.js?v=8"></script>
+  <script defer src="online.js?v=8"></script>
+  <script defer src="game.js?v=8"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -49,6 +52,9 @@
   <header>
     <div class="brand"><img src="art/controller.svg" width="43" height="37" alt="">Dhebe Arcade</div>
     <div class="tools">
+      <button id="badges" aria-label="My badges" aria-haspopup="dialog">
+        <img src="art/medal-crown.svg" alt="" width="25" height="28"><span>Badges <b id="badge-tally"></b></span>
+      </button>
       <button id="sound" aria-label="Sound effects" aria-pressed="false" title="Turn sound on">
         <svg aria-hidden="true"><use href="#sound-off"/></svg>
       </button>
@@ -110,6 +116,14 @@
         <p class="privacy">Only share your private invite with a friend.</p>
       </div>
       <img src="art/o.svg" alt="" class="lobby-hero">
+    </section>
+    <section id="community" aria-label="Online records since 30 December 2026" hidden>
+      <div class="record-line">
+        <span><strong id="total-players">–</strong>Players</span>
+        <span><strong id="total-rounds">–</strong>Rounds</span>
+        <span><strong id="total-time">–</strong>Time played</span>
+      </div>
+      <p>Online totals since 30 Dec 2026</p>
     </section>
     <section id="searching" class="room-card" aria-labelledby="search-title" hidden>
       <div class="search-art" aria-hidden="true">
@@ -262,12 +276,39 @@
     </button>
   </dialog>
 
+  <dialog id="badge-case" aria-labelledby="badge-title" aria-describedby="badge-summary">
+    <div class="badge-head">
+      <div><h2 id="badge-title">My badges</h2><div id="badge-summary"></div></div>
+      <form method="dialog"><button id="badge-close" aria-label="Close badges" autofocus>×</button></form>
+    </div>
+    <div class="badge-body">
+      <div class="badge-stats">
+        <div>
+          <span><strong id="badge-rounds">0</strong>Rounds</span>
+          <span><strong id="badge-wins">0</strong>Wins</span>
+          <span><strong id="badge-losses">0</strong>Losses</span>
+          <span><strong id="badge-draws">0</strong>Draws</span>
+        </div>
+        <div>
+          <span><strong id="badge-streak">0</strong>Streak</span>
+          <span><strong id="badge-best">0</strong>Best streak</span>
+          <span><strong id="badge-playtime">0:00:00</strong>Playtime</span>
+        </div>
+      </div>
+      <p>Playtime counts completed rounds from the first move to the last.</p>
+      <ul id="badge-list"></ul>
+      <p id="badge-storage">Saved in this browser. Online and offline play have separate collections.</p>
+      <p class="offline-info">Shared-screen games count toward rounds, draws and playtime. Only CPU games affect your wins, losses and streak.</p>
+    </div>
+  </dialog>
+  <div id="badge-toast" role="status" hidden></div>
   <dialog id="instructions" aria-labelledby="instructions-title">
     <h2 id="instructions-title">How to play</h2>
     <p>Get three marks in a row across, down or diagonally. X always plays first. A full board without a line is a draw.</p>
     <p><b>Online</b> pairs you with another person who chooses <b>Play with a random player</b>. You can cancel while waiting. To play privately, enter a nickname, create a room and send the link or code to a friend.</p>
     <p class="online-info">Both players choose <b>Rematch</b> to play again and swap sides. Leaving ends the game for both.</p>
     <p class="online-info"><b>Online</b> counts active multiplayer tabs, including yours. The <b>random queue</b> counts people still looking for a match. Two waiting players are paired automatically.</p>
+    <p class="online-info">The lobby totals count completed online rounds, time from first move to last and distinct browser profiles that have finished a game. An anonymous browser key helps count repeat players once.</p>
     <p class="offline-info"><b>vs CPU</b> gives you X. Easy plays randomly, Medium takes wins and blocks threats, and Hard plays perfectly. Choose <b>2 Players</b> to share a screen.</p>
     <p>Tap a square or use <kbd>1</kbd>–<kbd>9</kbd> in reading order. Use the arrow keys to move, then press Enter or Space.</p>
     <p class="offline-info"><b>Hint</b> highlights a strong move. <b>Undo</b> takes back your last move and any CPU reply before the round ends.</p>

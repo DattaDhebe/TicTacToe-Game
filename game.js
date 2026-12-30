@@ -4,6 +4,7 @@
   const byId = id => document.getElementById(id);
   const board = byId('board');
   const isOnline = document.documentElement.dataset.rooms === 'true';
+  const badges = startBadges(isOnline);
   let rooms;
   const level = byId('level');
   const sound = byId('sound');
@@ -22,6 +23,7 @@
 
   // The move list is the only source of board state. X plays on even indexes.
   let moves = [];
+  let firstMoveAt;
   let mode = 'cpu';
   let difficulty = level.value;
   let hint = null;
@@ -192,7 +194,10 @@
   function closeReaction() {
     clearTimeout(reactionTimer);
     silenceClip();
-    if (reaction.open) reaction.close();
+    if (reaction.open) {
+      reaction.close();
+      badges.celebrate();
+    }
   }
 
   byId('dismiss-reaction').onclick = closeReaction;
@@ -210,8 +215,13 @@
   }
   document.addEventListener('visibilitychange', timeReaction);
 
-  function showReaction(winner, you) {
+  function showReaction(winner, you, match) {
     const result = !winner ? 'draw' : !you ? 'shared' : winner === you ? 'win' : 'loss';
+    const round = isOnline ? {
+      mode: match.random ? 'random' : 'friend',
+      round: match.round, moves: match.board.filter(Boolean).length, resultId: match.resultId,
+    } : { mode: scoreKey(), moves: moves.length };
+    badges.finish({ ...round, result, elapsedMs: match.elapsedMs });
     pendingCue = result === 'shared' ? 'win' : result;
     reaction.dataset.result = result;
     reaction.dataset.winner = winner || '';
@@ -241,6 +251,9 @@
   }
 
   function place(index) {
+    const placedAt = performance.now();
+    // Starting over or undoing every move restarts timing on the next mark.
+    if (!moves.length) firstMoveAt = placedAt;
     hint = null;
     const mark = markAt(moves.length);
     moves.push(index);
@@ -252,11 +265,11 @@
     if (!end) effect(mark === 'X' ? 545 : 375);
     byId('announcement').textContent = mark + ' played square ' + (index + 1) + '.';
     render();
-    if (end) showReaction(end.winner, mode === 'cpu' ? 'X' : null);
+    if (end) showReaction(end.winner, mode === 'cpu' ? 'X' : null, { elapsedMs: Math.round(placedAt - firstMoveAt) });
     if (!end && mode === 'cpu' && mark === 'X') scheduleCPU();
   }
 
-  // Pause a pending CPU turn while either dialog covers the board.
+  // Pause a pending CPU turn while a dialog covers the board.
   function scheduleCPU() {
     clearTimeout(pendingCPU);
     pendingCPU = setTimeout(() => {
@@ -347,6 +360,7 @@
     byId('instructions').showModal();
   });
   byId('instructions').addEventListener('close', resumeRound);
+  if (!isOnline) byId('badge-case').addEventListener('close', resumeRound);
 
   document.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat ||

@@ -9,6 +9,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
   const codePattern = /^[A-HJ-NP-Z2-9]{10}$/;
   const rematch = id('rematch');
   const lobbyError = id('room-error');
+  const community = id('community');
   const sessionKey = code => 'dhebe:room:' + code;
   const read = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
   function remember(key, value) {
@@ -34,6 +35,40 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
   const visitor = read('dhebe:presence') || newToken();
   remember('dhebe:presence', visitor);
   let countTimer, countRequest;
+
+  // This anonymous identifier is created only when entering a game. Never use
+  // a seat token, nickname or address to identify a returning browser.
+  let temporaryKey;
+  function playerKey() {
+    try {
+      const saved = localStorage.getItem('dhebe:player');
+      if (/^[a-f0-9]{64}$/.test(saved)) return saved;
+      const value = newToken();
+      localStorage.setItem('dhebe:player', value);
+      return value;
+    } catch {
+      return temporaryKey ??= newToken();
+    }
+  }
+
+  async function refreshTotals() {
+    if (!community || community.hidden || document.hidden) return;
+    try {
+      const response = await fetch('/api/stats', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const { players, rounds, seconds } = await response.json();
+      if (!response.ok || ![players, rounds, seconds].every(n => Number.isSafeInteger(n) && n >= 0)) {
+        throw new Error('Missing totals');
+      }
+      const minutes = Math.floor(seconds / 60);
+      setText(id('total-players'), players.toLocaleString());
+      setText(id('total-rounds'), rounds.toLocaleString());
+      setText(id('total-time'), minutes >= 60 ? Math.floor(minutes / 60) + 'h ' + minutes % 60 + 'm'
+        : minutes ? minutes + 'm ' + seconds % 60 + 's' : seconds + 's');
+    } catch {
+      for (const key of ['total-players', 'total-rounds', 'total-time']) setText(id(key), '–');
+    }
+  }
+  setInterval(refreshTotals, 30_000);
 
   function displayCounts(state, online = '–', waiting = '–') {
     id('live-counts').dataset.state = state;
@@ -74,6 +109,8 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
   function showView(state) {
     const playing = !!state && !searching(state);
     id('lobby').hidden = !!state;
+    if (community) community.hidden = !!state;
+    if (!state) refreshTotals();
     id('offline-link').hidden = !!state;
     id('searching').hidden = !searching(state);
     id('invite-tools').hidden = !!state?.random;
@@ -222,7 +259,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
           const end = TicTacToe.result(state.board);
           setText(id('announcement'), state.board[index] + ' played square ' + (index + 1) + '.');
           // Polls, restored boards and rematch votes have no new move to announce.
-          if (end) showReaction(end.winner, state.you);
+          if (end) showReaction(end.winner, state.you, state);
           else effect(state.board[index] === 'X' ? 545 : 375);
         }
       }
@@ -278,7 +315,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
     const prior = code && (read(sessionKey(code)) || (seat?.code === code && seat.token));
     seat = { code, token: prior || newToken() };
     failures = 0;
-    request(create ? 'create' : 'join', { name });
+    request(create ? 'create' : 'join', { name, playerKey: playerKey() });
   }
 
   async function copy(value, label) {
@@ -306,7 +343,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
     // A retry can reclaim a match if the initial response was lost.
     if (!seat || seat.code !== undefined) seat = { token: newToken() };
     failures = 0;
-    request('random');
+    request('random', { playerKey: playerKey() });
   };
   id('cancel-search').onclick = () => request('leave');
   id('create-room').onclick = () => enter(true);
@@ -338,6 +375,7 @@ function startOnlineGame({ drawBoard, confirmAction, effect, showReaction, close
   rematch.onclick = () => request('rematch');
   const reconnect = () => {
     refreshCounts();
+    refreshTotals();
     if (seat && (room || failures)) request('sync');
   };
   window.addEventListener('offline', () => {
