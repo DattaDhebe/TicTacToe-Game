@@ -44,7 +44,7 @@ function fixture(t) {
   async function send(action, token, data = {}, status = 200) {
     const response = await handleRoom(new Request('https://game.test/api/room', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://game.test' },
-      body: JSON.stringify({ action, token, code, ...data }),
+      body: JSON.stringify({ action, token, code: action === 'random' ? undefined : code, ...data }),
     }), db);
     const text = await response.text();
     assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -102,6 +102,97 @@ test('private seats, waiting for O, reconnects and leaving', async t => {
   }
   assert.deepEqual(await send('leave', bob), { closed: true });
   await send('sync', alice, {}, 404);
+});
+
+test('random matches require opt-in and never use private rooms or real nicknames', async t => {
+  const { send } = fixture(t);
+  const privateRoom = await send('create', alice, { name: 'Alice' });
+  const waiting = await send('random', bob, { name: 'Bob' });
+  assert.equal(waiting.random, true);
+  assert.notEqual(waiting.code, privateRoom.code);
+  assert.equal(waiting.you, 'X');
+  assert.ok(waiting.players.X);
+  assert.notEqual(waiting.players.X, 'Bob');
+  assert.equal(waiting.players.O, null);
+  await send('join', eve, { code: waiting.code, name: 'Eve' }, 403);
+  const opponent = await send('random', eve, { name: 'Eve' });
+  assert.equal(opponent.code, waiting.code);
+  assert.equal(opponent.you, 'O');
+  assert.ok(opponent.players.O);
+  assert.notEqual(opponent.players.O, 'Eve');
+  assert.equal(opponent.players.X, waiting.players.X);
+  assert.deepEqual(await send('sync', alice), privateRoom);
+});
+
+test('retrying random recovers the same seat through matching, play and a rematch', async t => {
+  const { send } = fixture(t);
+  const waiting = await send('random', alice);
+  const { code } = waiting;
+  assert.deepEqual(await send('random', alice), waiting);
+  let state = await send('random', bob);
+  assert.equal(state.code, code);
+  assert.equal(state.random, true);
+  assert.deepEqual(await send('random', bob), state);
+  assert.deepEqual(await send('random', alice), { ...state, you: 'X' });
+  for (const [i, cell] of [0, 3, 1, 4, 2].entries()) {
+    state = await send('move', i % 2 ? bob : alice, { code, cell, revision: state.revision });
+  }
+  assert.deepEqual(state.scores, { X: 1, O: 0, draw: 0 });
+  await send('rematch', alice, { code, revision: state.revision });
+  const next = await send('rematch', bob, { code, revision: state.revision });
+  assert.equal(next.random, true);
+  assert.equal(next.round, 2);
+  assert.equal(next.you, 'X');
+  assert.deepEqual(next.board, blank);
+  assert.deepEqual(next.scores, { X: 0, O: 1, draw: 0 });
+  assert.deepEqual(await send('random', alice), { ...next, you: 'O' });
+});
+
+test('leave cancels a search and only active waiters remain available after 25 seconds', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100_000 });
+  const { send } = fixture(t);
+  const canceled = await send('random', alice);
+  assert.deepEqual(await send('leave', alice, { code: canceled.code }), { closed: true });
+  await send('sync', alice, { code: canceled.code }, 404);
+  const stale = await send('random', bob);
+  assert.equal(stale.players.O, null);
+  t.mock.timers.tick(25_000);
+  const active = await send('random', eve);
+  assert.notEqual(active.code, stale.code);
+  assert.equal(active.players.O, null);
+  await send('sync', bob, { code: stale.code }, 404);
+  t.mock.timers.tick(18_000);
+  await send('sync', eve, { code: active.code });
+  t.mock.timers.tick(18_000);
+  const match = await send('random', alice);
+  assert.equal(match.code, active.code);
+  assert.equal(match.you, 'O');
+  assert.equal(match.opponentOnline, true);
+});
+
+test('simultaneous arrivals pair once and a double click cannot match itself', async t => {
+  const { send, race } = fixture(t);
+  const [first, second] = await race(() => send('random', alice), () => send('random', bob));
+  assert.equal(first.code, second.code);
+  assert.notEqual(first.you, second.you);
+  const [one, two] = await race(() => send('random', eve), () => send('random', eve));
+  assert.deepEqual(one, two);
+  assert.notEqual(one.code, first.code);
+  assert.equal(one.players.O, null);
+});
+
+test('concurrent random opponents cannot claim the same seat', async t => {
+  const { send, race } = fixture(t);
+  const { code } = await send('random', alice);
+  const tokens = [bob, eve];
+  const entrants = await race(...tokens.map(token => () => send('random', token)));
+  const joined = entrants.findIndex(state => state.code === code);
+  assert.ok(joined >= 0);
+  assert.equal(entrants[joined].you, 'O');
+  assert.notEqual(entrants[1 - joined].code, code);
+  assert.equal(entrants[1 - joined].players.O, null);
+  assert.deepEqual(await send('sync', tokens[joined], { code }), entrants[joined]);
+  await send('sync', tokens[1 - joined], { code }, 403);
 });
 
 test('only one simultaneous join and one simultaneous move succeed', async t => {

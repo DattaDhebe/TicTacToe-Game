@@ -25,6 +25,8 @@ async function play(token, action, values = {}) {
 
 const html = await (await request('/')).text();
 assert.ok(html.includes('data-rooms="true"') && html.includes('id="create-room"'), 'Online lobby is missing');
+// Verify the random controls without putting a test player in the public queue.
+assert.ok(html.includes('id="random-play"') && html.includes('id="cancel-search"'), 'Random play is missing');
 assert.ok(html.includes('id="draw-cat"'), 'Draw animation is missing');
 for (const script of ['engine', 'game', 'online']) {
   const response = await request('/' + script + '.js');
@@ -44,6 +46,7 @@ console.log('The draw animation and all three sound effects are available.');
 try {
   const room = await play(host, 'create', { name: 'Test X' });
   code = room.code;
+  assert.equal(room.random, false, 'Invite rooms must stay out of matchmaking');
   assert.equal(room.you, 'X');
   let state = await play(guest, 'join', { name: 'Test O' });
   assert.equal(state.you, 'O');

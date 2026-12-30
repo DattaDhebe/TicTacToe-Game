@@ -9,7 +9,8 @@ import { startLocal } from '../server/local.mjs';
 
 const profiles = await mkdtemp(join(tmpdir(), 'tic-tac-toe-'));
 const browsers = [];
-const passed = new Set();
+const cancellation = Promise.withResolvers();
+const matches = new Map();
 const done = Promise.withResolvers();
 
 function launch(player, code = '') {
@@ -31,13 +32,23 @@ async function testHandler(req, res, path) {
     return true;
   }
   if (req.method !== 'POST' || path !== '/report') return false;
-  const { player, invite, error } = JSON.parse(await text(req));
+  const { player, invite, error, readyToSearch, room, mark } = JSON.parse(await text(req));
   if (error) throw new Error(player + ': ' + error);
   if (invite && browsers.length === 1) {
     launch('guest', invite);
+  } else if (readyToSearch) {
+    if (player === 'host') cancellation.resolve();
+    else await cancellation.promise;
   } else {
-    passed.add(player);
-    if (passed.size === 2) done.resolve();
+    matches.set(player, { room, mark });
+    if (matches.size === 2) {
+      const host = matches.get('host');
+      const guest = matches.get('guest');
+      if (!host.room || host.room !== guest.room || host.mark === guest.mark) {
+        throw new Error('Profiles did not get opposite marks in the same random room');
+      }
+      done.resolve();
+    }
   }
   res.writeHead(204).end();
   return true;
@@ -48,7 +59,7 @@ const timeout = setTimeout(() => done.reject(new Error('Timed out waiting for bo
 try {
   launch('host');
   await done.promise;
-  console.log('Both profiles passed room creation, invite, play, reconnect, win and rematch checks.');
+  console.log('Both profiles passed invite, reconnect, win, draw, rematch, cancellation and random play checks.');
 } finally {
   clearTimeout(timeout);
   await Promise.all(browsers.map(async chrome => {

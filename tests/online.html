@@ -109,6 +109,48 @@
     rematch.click();
   }
 
+  async function checkMatchmaking() {
+    const previous = frame.contentWindow.location.hash;
+    // Open a clean lobby in both profiles without either player's invite.
+    await load('/index.html');
+    await fits('random-play');
+    const search = () => {
+      id('player-name').value = '';
+      id('player-name').dispatchEvent(new Event('input', { bubbles: true }));
+      id('random-play').click();
+    };
+    if (!invite) {
+      search();
+      await until('Waiting for an opponent', () => id('searching').checkVisibility() &&
+        !id('cancel-search').disabled);
+      await fits('cancel-search');
+      id('cancel-search').click();
+      await until('Search cancelled', () => !id('searching').checkVisibility() &&
+        id('random-play').checkVisibility() && !id('random-play').disabled);
+    }
+    // Hold the guest out of the queue until the host has tested cancellation.
+    await report({ readyToSearch: true });
+    search();
+    await until('Random pairing', () => id('online-panel').checkVisibility() &&
+      !id('searching').checkVisibility() && /You’re [XO]/.test(id('connection').textContent));
+    const room = frame.contentWindow.location.hash;
+    const mark = id('connection').textContent.match(/You’re ([XO])/)[1];
+    if (!/^#room=.+$/.test(room) || room === previous) throw new Error('Missing fresh match URL');
+    if (['invite-tools', 'copy-code', 'copy-link', 'share-room'].some(key => id(key).checkVisibility())) {
+      throw new Error('Random match exposed invitation controls');
+    }
+    const names = [id('x-name').textContent, id('o-name').textContent];
+    if (names.some(name => !name || name === 'Host' || name === 'Guest')) {
+      throw new Error('Expected generated names independent of private play');
+    }
+    await fits('board', 'leave-room');
+    await playSquare(5, mark === 'X');
+    await playSquare(9, mark === 'O');
+    if (count() !== 2 || cell(5).getAttribute('aria-label') !== 'Square 5, X' ||
+        cell(9).getAttribute('aria-label') !== 'Square 9, O') throw new Error('Random moves diverged');
+    await report({ room, mark });
+  }
+
   async function run() {
     // Exercise the same match from a phone-sized guest view and a desktop host view.
     if (invite) {
@@ -173,7 +215,7 @@
     await until('Scores after draw', () => count() === 0 && draws() === 1 &&
       score('x') === 1 && score('o') === 0 && id('x-name').textContent === 'Host');
     checkDrawNoReplay();
-    await report({});
+    await checkMatchmaking();
   }
   run().catch(error => report({ error: error.stack || error.message }));
 </script>
